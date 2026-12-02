@@ -1,0 +1,1443 @@
+// Jewellery Business Platform — core schema (Phase 1 foundation)
+// Covers: Security & Approvals (M19), Product Development (M1),
+// Product Master & SKU (M2), Inventory (M8), E-commerce orders (M20) and
+// the shared customer master used by CRM (M16).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Security & access (M19) ─────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  active       Boolean   @default(true)
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  locationId   String?
+  location     Location? @relation(fields: [locationId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  designs        Design[]         @relation("Designer")
+  designComments DesignComment[]
+  revisions      DesignRevision[]
+  auditLogs      AuditLog[]
+  logins         LoginHistory[]
+  movements      StockMovement[]
+  vouchers       Voucher[]        @relation("VoucherCreatedBy")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  isSystem    Boolean          @default(false)
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id     String           @id @default(cuid())
+  key    String           @unique // e.g. "products.create"
+  module String // e.g. "products"
+  action String // e.g. "create"
+  label  String
+  roles  RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String // e.g. "design.approve"
+  entity    String // e.g. "Design"
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  email     String
+  success   Boolean
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+// Sequential document numbers (tag numbers, order numbers, design codes)
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+// ───────────────────────── Catalogue structure ─────────────────────────
+
+model Category {
+  id       String     @id @default(cuid())
+  name     String     @unique
+  slug     String     @unique
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  designs  Design[]
+  products Product[]
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  designs     Design[]
+  products    Product[]
+}
+
+// ───────────────────────── Product development (M1) ─────────────────────────
+
+enum DesignStatus {
+  DRAFT
+  SUBMITTED
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+model Design {
+  id           String       @id @default(cuid())
+  designCode   String       @unique
+  name         String
+  description  String?
+  status       DesignStatus @default(DRAFT)
+  categoryId   String
+  category     Category     @relation(fields: [categoryId], references: [id])
+  collectionId String?
+  collection   Collection?  @relation(fields: [collectionId], references: [id])
+  designerId   String
+  designer     User         @relation("Designer", fields: [designerId], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Product Design Information Sheet
+  source           DesignSource @default(IN_HOUSE)
+  stage            DesignStage  @default(BRIEF)
+  vertical         String? // MTO, STOCK, CUSTOM
+  projectName      String?
+  clientName       String?
+  styleNo          String?
+  referenceNo      String?
+  subCategory      String?
+  designLanguage   String?
+  settingTypes     String[]
+  complexity       String? // Simple, Generic, Complex
+  plating          String? // RH plating etc.
+  sizeSpec         String? // ring size / necklace length
+  gender           String?
+  purity           String?
+  approxGoldWt     Decimal?     @db.Decimal(10, 3)
+  cadGoldWt        Decimal?     @db.Decimal(10, 3)
+  approxDiaCts     Decimal?     @db.Decimal(10, 3)
+  cadDiaCts        Decimal?     @db.Decimal(10, 3)
+  cadIssueDate     DateTime?
+  rptTrialDate     DateTime?
+  cadFinishDate    DateTime?
+  sampleDate       DateTime?
+  designHead       String?
+  merchandiser     String?
+  salesPerson      String?
+  cadHead          String?
+  cadDesigner      String?
+  specialRemarks   String?
+  lockingMechanism String?
+  linkingMechanism String?
+  findingDetails   String?
+  enamel           Boolean      @default(false)
+  rptApprovalReq   Boolean      @default(false)
+
+  stones    DesignStone[]
+  jobCards  JobCard[]
+  revisions DesignRevision[]
+  comments  DesignComment[]
+  products  Product[]
+}
+
+model DesignRevision {
+  id          String   @id @default(cuid())
+  designId    String
+  design      Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version     Int
+  cadFileUrl  String?
+  cadFileName String?
+  imageUrl    String?
+  renderUrl   String? // 3D rendering
+  notes       String?
+  isFinal     Boolean  @default(false) // final CAD document after approval
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@unique([designId, version])
+}
+
+enum DesignSource {
+  IN_HOUSE
+  CUSTOMER
+  VENDOR
+  TREND
+}
+
+/// Design → CAD → RPT (rapid prototype) → Final CAD → Sample → Approved
+enum DesignStage {
+  BRIEF
+  CAD
+  RPT
+  FINAL_CAD
+  SAMPLE
+  APPROVED
+}
+
+model DesignStone {
+  id        String   @id @default(cuid())
+  designId  String
+  design    Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  kind      String   @default("APPROX") // APPROX (design detail) or CAD (cad detail)
+  stoneType String   @default("Round Diamond")
+  shape     String?
+  mmSize    Decimal? @db.Decimal(6, 2)
+  pointer   Decimal? @db.Decimal(8, 4)
+  count     Int      @default(1)
+  carats    Decimal  @db.Decimal(10, 3)
+}
+
+enum DesignCommentType {
+  COMMENT
+  REVISION_REQUEST
+  APPROVAL
+  REJECTION
+  SUBMISSION
+}
+
+model DesignComment {
+  id        String            @id @default(cuid())
+  designId  String
+  design    Design            @relation(fields: [designId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User              @relation(fields: [userId], references: [id])
+  type      DesignCommentType @default(COMMENT)
+  body      String
+  createdAt DateTime          @default(now())
+}
+
+// ───────────────────────── Product master & SKU (M2) ─────────────────────────
+
+enum MetalType {
+  GOLD
+  SILVER
+  PLATINUM
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+}
+
+enum MakingChargeType {
+  PER_GRAM
+  FIXED
+  PERCENT // percent of metal value
+}
+
+model MetalRate {
+  id            String    @id @default(cuid())
+  metalType     MetalType
+  purity        String // "24K", "22K", "18K", "925", "950"
+  ratePerGram   Decimal   @db.Decimal(12, 2)
+  effectiveFrom DateTime  @default(now())
+
+  @@index([metalType, purity, effectiveFrom])
+}
+
+model Product {
+  id                String           @id @default(cuid())
+  code              String           @unique
+  name              String
+  slug              String           @unique
+  description       String?
+  categoryId        String
+  category          Category         @relation(fields: [categoryId], references: [id])
+  collectionId      String?
+  collection        Collection?      @relation(fields: [collectionId], references: [id])
+  designId          String?
+  design            Design?          @relation(fields: [designId], references: [id])
+  metalType         MetalType
+  purity            String
+  makingChargeType  MakingChargeType @default(PER_GRAM)
+  makingChargeValue Decimal          @db.Decimal(12, 2)
+  hallmarkRequired  Boolean          @default(true)
+  status            ProductStatus    @default(ACTIVE)
+  onlineVisible     Boolean          @default(true)
+  hsnCode           String           @default("7113")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  images   ProductImage[]
+  variants ProductVariant[]
+  jobCards JobCard[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+}
+
+// A variant is a sellable SKU (size / weight band of a product)
+model ProductVariant {
+  id          String   @id @default(cuid())
+  sku         String   @unique
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size        String?
+  grossWeight Decimal  @db.Decimal(10, 3) // grams, incl. stones
+  netWeight   Decimal  @db.Decimal(10, 3) // grams of metal
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  stones         StoneDetail[]
+  inventoryItems InventoryItem[]
+  orderItems     OrderItem[]
+  voucherItems   VoucherItem[]
+  inwardItems    InwardItem[]
+}
+
+enum StoneType {
+  DIAMOND
+  GEMSTONE
+}
+
+model StoneDetail {
+  id           String         @id @default(cuid())
+  variantId    String
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  type         StoneType
+  name         String // "Diamond", "Ruby"
+  shape        String?
+  count        Int            @default(1)
+  caratWeight  Decimal        @db.Decimal(8, 3) // total carats
+  clarity      String?
+  color        String?
+  ratePerCarat Decimal        @db.Decimal(12, 2)
+}
+
+// ───────────────────────── Inventory (M8) ─────────────────────────
+
+enum LocationType {
+  HEAD_OFFICE
+  WAREHOUSE
+  STORE
+}
+
+model Location {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  name      String
+  type      LocationType
+  address   String?
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+
+  users         User[]
+  items         InventoryItem[]
+  movementsFrom StockMovement[]    @relation("MoveFrom")
+  movementsTo   StockMovement[]    @relation("MoveTo")
+  orders        Order[]
+  vouchers      Voucher[]          @relation("VoucherLocation")
+  vouchersTo    Voucher[]          @relation("VoucherToLocation")
+  rawStock      RawMaterialStock[]
+  jobCards      JobCard[]
+  inwards       Inward[]
+  salesOrders   SalesOrder[]
+  repairs       Repair[]
+  dayCloses     DayClose[]
+  audits        StockAudit[]
+}
+
+enum ItemStatus {
+  IN_STOCK
+  RESERVED
+  IN_TRANSIT
+  SOLD
+  DAMAGED
+  LOST
+  ON_APPROVAL // sent to a customer / dealer on approval (consignment out)
+  RETURNED // returned to supplier / consignor
+}
+
+// One physical piece, identified by its barcode / tag number
+model InventoryItem {
+  id             String         @id @default(cuid())
+  tagNumber      String         @unique
+  variantId      String
+  variant        ProductVariant @relation(fields: [variantId], references: [id])
+  locationId     String
+  location       Location       @relation(fields: [locationId], references: [id])
+  status         ItemStatus     @default(IN_STOCK)
+  grossWeight    Decimal        @db.Decimal(10, 3)
+  netWeight      Decimal        @db.Decimal(10, 3)
+  huid           String? // BIS hallmark unique ID
+  certificateNo  String?
+  certLab        String?
+  costPrice      Decimal?       @db.Decimal(12, 2)
+  receivedAt     DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  diamondCts     Decimal        @default(0) @db.Decimal(10, 3)
+  stoneCts       Decimal        @default(0) @db.Decimal(10, 3)
+  diamondQuality String? // e.g. "F-G / VVS"
+  mrp            Decimal?       @db.Decimal(12, 2)
+  labourCost     Decimal?       @db.Decimal(12, 2)
+  supplierId     String?
+  supplier       Account?       @relation("ItemSupplier", fields: [supplierId], references: [id])
+  karigarName    String?
+  owned          Boolean        @default(true) // false = consignment received, not our stock
+  rfid           String?
+  remarks        String?
+
+  movements    StockMovement[]
+  orderItem    OrderItem?
+  voucherItems VoucherItem[]
+  inwardItem   InwardItem?
+
+  @@index([variantId, status])
+  @@index([locationId, status])
+}
+
+enum MovementType {
+  RECEIPT
+  TRANSFER_OUT
+  TRANSFER_IN
+  RESERVE
+  RELEASE
+  SALE
+  RETURN
+  ADJUSTMENT
+  PURCHASE
+  PURCHASE_RETURN
+  SALE_RETURN
+  ISSUE
+  RECEIVE
+  MODIFY
+}
+
+model StockMovement {
+  id             String        @id @default(cuid())
+  itemId         String
+  item           InventoryItem @relation(fields: [itemId], references: [id])
+  type           MovementType
+  fromLocationId String?
+  fromLocation   Location?     @relation("MoveFrom", fields: [fromLocationId], references: [id])
+  toLocationId   String?
+  toLocation     Location?     @relation("MoveTo", fields: [toLocationId], references: [id])
+  statusAfter    ItemStatus
+  reference      String? // order number, transfer note, etc.
+  note           String?
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id])
+  createdAt      DateTime      @default(now())
+
+  @@index([itemId, createdAt])
+}
+
+// ───────────────────────── Customers & orders (M16, M20) ─────────────────────────
+
+model Customer {
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  phone            String?
+  passwordHash     String?
+  marketingConsent Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  orders           Order[]
+}
+
+enum OrderChannel {
+  ONLINE
+  STORE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id                   String        @id @default(cuid())
+  orderNumber          String        @unique
+  channel              OrderChannel
+  customerId           String?
+  customer             Customer?     @relation(fields: [customerId], references: [id])
+  status               OrderStatus   @default(PENDING_PAYMENT)
+  paymentStatus        PaymentStatus @default(PENDING)
+  fulfilmentLocationId String?
+  fulfilmentLocation   Location?     @relation(fields: [fulfilmentLocationId], references: [id])
+  subtotal             Decimal       @db.Decimal(12, 2)
+  tax                  Decimal       @db.Decimal(12, 2)
+  total                Decimal       @db.Decimal(12, 2)
+  shippingName         String?
+  shippingPhone        String?
+  shippingAddress      String?
+  trackingNumber       String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+  events   OrderEvent[]
+}
+
+model OrderItem {
+  id              String         @id @default(cuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId       String
+  variant         ProductVariant @relation(fields: [variantId], references: [id])
+  inventoryItemId String         @unique // the exact reserved piece
+  inventoryItem   InventoryItem  @relation(fields: [inventoryItemId], references: [id])
+  metalValue      Decimal        @db.Decimal(12, 2)
+  makingCharge    Decimal        @db.Decimal(12, 2)
+  stoneValue      Decimal        @db.Decimal(12, 2)
+  price           Decimal        @db.Decimal(12, 2) // before tax
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount     Decimal       @db.Decimal(12, 2)
+  method     String // "CARD", "UPI", "CASH", "MOCK"
+  status     PaymentStatus
+  gatewayRef String?
+  createdAt  DateTime      @default(now())
+}
+
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+// ═════════════════════════ Company settings & utilities ═════════════════════════
+
+model CompanySetting {
+  id                 String    @id @default("default")
+  name               String
+  legalName          String?
+  gstin              String?
+  pan                String?
+  stateName          String    @default("Maharashtra")
+  stateCode          String    @default("27")
+  address            String?
+  phone              String?
+  email              String?
+  fyStart            DateTime
+  freezeDate         DateTime? // vouchers on/before this date are locked
+  declaration        String?
+  // Lifetime exchange / buyback policy (M12)
+  exchangeGoldPct    Decimal   @default(100) @db.Decimal(5, 2)
+  exchangeDiamondPct Decimal   @default(90) @db.Decimal(5, 2)
+  buybackGoldPct     Decimal   @default(97) @db.Decimal(5, 2)
+  buybackDiamondPct  Decimal   @default(80) @db.Decimal(5, 2)
+  repairGstPct       Decimal   @default(18) @db.Decimal(5, 2)
+}
+
+model VoucherSeries {
+  id     String      @id @default(cuid())
+  type   VoucherType
+  name   String // "GST SALE", "GST BRANCH ISSUE"
+  prefix String // "SB-", "MF26-27-"
+  nextNo Int         @default(1)
+  active Boolean     @default(true)
+
+  @@unique([type, name])
+}
+
+// Gemstone / diamond rate chart (Maintain → Dia/Stone Setup)
+model StoneRate {
+  id           String    @id @default(cuid())
+  stoneType    StoneType
+  shape        String    @default("Round")
+  quality      String // "EF-VVS", "GH-VS", "Ruby AA"
+  sizeFrom     Decimal   @db.Decimal(8, 4) // carats per stone (pointer)
+  sizeTo       Decimal   @db.Decimal(8, 4)
+  costPerCarat Decimal   @db.Decimal(12, 2)
+  salePerCarat Decimal   @db.Decimal(12, 2)
+}
+
+// ═════════════════════════ Finance & accounts (M15) ═════════════════════════
+
+enum AccountNature {
+  ASSET
+  LIABILITY
+  INCOME
+  EXPENSE
+}
+
+model AccountGroup {
+  id       String         @id @default(cuid())
+  name     String         @unique
+  nature   AccountNature
+  parentId String?
+  parent   AccountGroup?  @relation("GroupTree", fields: [parentId], references: [id])
+  children AccountGroup[] @relation("GroupTree")
+  isSystem Boolean        @default(false)
+  accounts Account[]
+}
+
+enum AccountKind {
+  GENERAL
+  CUSTOMER
+  SUPPLIER
+  KARIGAR
+  CASH
+  BANK
+  TAX
+  EXPENSE
+  INCOME
+}
+
+enum CustomerSegment {
+  RETAIL
+  HNI
+  CORPORATE
+  DEALER
+}
+
+model Account {
+  id             String           @id @default(cuid())
+  code           String?          @unique // system accounts: "CASH", "SALES", "CGST_OUT"
+  acNo           Int              @unique @default(autoincrement())
+  name           String           @unique
+  printName      String?
+  shortName      String?
+  groupId        String
+  group          AccountGroup     @relation(fields: [groupId], references: [id])
+  kind           AccountKind      @default(GENERAL)
+  segment        CustomerSegment?
+  openingBalance Decimal          @default(0) @db.Decimal(14, 2) // +Dr / -Cr
+  openingFine    Decimal          @default(0) @db.Decimal(12, 3) // metal fine weight (karigar)
+  address        String?
+  city           String?
+  stateName      String?
+  stateCode      String?
+  pincode        String?
+  country        String?          @default("India")
+  phone          String?
+  mobile         String?
+  email          String?
+  website        String?
+  dob            DateTime?
+  anniversary    DateTime?
+  occupation     String?
+  reference      String?
+  gstin          String?
+  pan            String?
+  tan            String?
+  uidNo          String?
+  msmeNo         String?
+  hallmarkNo     String?
+  tdsPct         Decimal          @default(0) @db.Decimal(5, 2)
+  tcsPct         Decimal          @default(0) @db.Decimal(5, 2)
+  discountPct    Decimal          @default(0) @db.Decimal(5, 2)
+  creditDays     Int              @default(0)
+  creditLimit    Decimal          @default(0) @db.Decimal(14, 2)
+  bankName       String?
+  bankAccountNo  String?
+  ifsc           String?
+  loyaltyPoints  Int              @default(0)
+  customerId     String?          @unique // link to storefront customer
+  active         Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+
+  entries        LedgerEntry[]
+  vouchers       Voucher[]           @relation("VoucherParty")
+  settlements    VoucherSettlement[]
+  suppliedItems  InventoryItem[]     @relation("ItemSupplier")
+  purchaseOrders PurchaseOrder[]
+  grns           GoodsReceipt[]
+  jobCards       JobCard[]
+  salesOrders    SalesOrder[]
+  repairs        Repair[]
+  exchanges      Exchange[]
+  refunds        Refund[]
+  reminders      Reminder[]
+  leads          Lead[]
+}
+
+enum VoucherType {
+  RECEIPT
+  PAYMENT
+  CONTRA
+  JOURNAL
+  SALE
+  SALE_RETURN
+  PURCHASE
+  PURCHASE_RETURN
+  ISSUE
+  RECEIVE
+  QUOTATION
+  CREDIT_NOTE
+  DEBIT_NOTE
+  EXPENSE
+  STOCK_TRANSFER
+  STOCK_JOURNAL
+}
+
+/// What an Issue / Receive voucher is for
+enum VoucherPurpose {
+  GENERAL
+  JOB_WORK // metal / goods to karigar and back
+  APPROVAL // consignment sent to customer / dealer
+  CONSIGNMENT // consignment received from supplier
+  BRANCH // GST branch issue / transfer
+}
+
+enum VoucherStatus {
+  POSTED
+  CANCELLED
+}
+
+model Voucher {
+  id           String         @id @default(cuid())
+  type         VoucherType
+  purpose      VoucherPurpose @default(GENERAL)
+  series       String
+  number       String         @unique
+  date         DateTime
+  locationId   String?
+  location     Location?      @relation("VoucherLocation", fields: [locationId], references: [id])
+  toLocationId String?
+  toLocation   Location?      @relation("VoucherToLocation", fields: [toLocationId], references: [id])
+  accountId    String? // party
+  account      Account?       @relation("VoucherParty", fields: [accountId], references: [id])
+  partyName    String? // walk-in name for cash sales
+  partyPhone   String?
+  narration    String?
+  billNo       String? // supplier invoice number (purchase punch-in)
+  billDate     DateTime?
+  chequeNo     String?
+  chequeDate   DateTime?
+  pdc          Boolean        @default(false)
+  rateFixed    Boolean        @default(false)
+  dueDate      DateTime?
+  interState   Boolean        @default(false)
+  subtotal     Decimal        @default(0) @db.Decimal(14, 2)
+  discount     Decimal        @default(0) @db.Decimal(14, 2)
+  taxable      Decimal        @default(0) @db.Decimal(14, 2)
+  cgst         Decimal        @default(0) @db.Decimal(14, 2)
+  sgst         Decimal        @default(0) @db.Decimal(14, 2)
+  igst         Decimal        @default(0) @db.Decimal(14, 2)
+  tcs          Decimal        @default(0) @db.Decimal(14, 2)
+  roundOff     Decimal        @default(0) @db.Decimal(8, 2)
+  total        Decimal        @default(0) @db.Decimal(14, 2)
+  settled      Decimal        @default(0) @db.Decimal(14, 2)
+  status       VoucherStatus  @default(POSTED)
+  refVoucherId String?
+  refVoucher   Voucher?       @relation("VoucherRef", fields: [refVoucherId], references: [id])
+  children     Voucher[]      @relation("VoucherRef")
+  salesOrderId String?
+  salesOrder   SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  createdById  String
+  createdBy    User           @relation("VoucherCreatedBy", fields: [createdById], references: [id])
+  cancelledAt  DateTime?
+  cancelReason String?
+  createdAt    DateTime       @default(now())
+
+  items       VoucherItem[]
+  entries     LedgerEntry[]
+  settlements VoucherSettlement[]
+  repairs     Repair[]
+  exchanges   Exchange[]
+
+  @@index([type, date])
+  @@index([accountId])
+}
+
+model VoucherItem {
+  id            String          @id @default(cuid())
+  voucherId     String
+  voucher       Voucher         @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  lineNo        Int
+  itemId        String? // tagged piece
+  item          InventoryItem?  @relation(fields: [itemId], references: [id])
+  variantId     String? // SKU for untagged purchase lines (tags generated)
+  variant       ProductVariant? @relation(fields: [variantId], references: [id])
+  rawMaterialId String?
+  rawMaterial   RawMaterial?    @relation(fields: [rawMaterialId], references: [id])
+  description   String
+  hsn           String?
+  purity        String?
+  pcs           Int             @default(1)
+  grossWeight   Decimal         @default(0) @db.Decimal(10, 3)
+  lessWeight    Decimal         @default(0) @db.Decimal(10, 3)
+  netWeight     Decimal         @default(0) @db.Decimal(10, 3)
+  touch         Decimal         @default(0) @db.Decimal(6, 2) // tunch %
+  wastage       Decimal         @default(0) @db.Decimal(6, 2)
+  fineWeight    Decimal         @default(0) @db.Decimal(10, 3)
+  diamondCts    Decimal         @default(0) @db.Decimal(10, 3)
+  stoneCts      Decimal         @default(0) @db.Decimal(10, 3)
+  metalRate     Decimal         @default(0) @db.Decimal(12, 2)
+  metalValue    Decimal         @default(0) @db.Decimal(14, 2)
+  labourRate    Decimal         @default(0) @db.Decimal(12, 2)
+  labourOn      String          @default("WT") // WT (per g), PC, PCT, FIX
+  labourAmount  Decimal         @default(0) @db.Decimal(14, 2)
+  diamondRate   Decimal         @default(0) @db.Decimal(12, 2)
+  diamondValue  Decimal         @default(0) @db.Decimal(14, 2)
+  stoneValue    Decimal         @default(0) @db.Decimal(14, 2)
+  otherCharges  Decimal         @default(0) @db.Decimal(14, 2)
+  discount      Decimal         @default(0) @db.Decimal(14, 2)
+  amount        Decimal         @default(0) @db.Decimal(14, 2)
+  size          String?
+  remarks       String?
+  lineStatus    String          @default("OPEN") // consignment lines: OPEN, RETURNED, SOLD, PURCHASED
+}
+
+model VoucherSettlement {
+  id        String  @id @default(cuid())
+  voucherId String
+  voucher   Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  mode      String // CASH, CARD, UPI, BANK, CHEQUE, OLD_GOLD, ADVANCE, CREDIT
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id])
+  amount    Decimal @db.Decimal(14, 2)
+  reference String?
+}
+
+model LedgerEntry {
+  id         String    @id @default(cuid())
+  voucherId  String
+  voucher    Voucher   @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  accountId  String
+  account    Account   @relation(fields: [accountId], references: [id])
+  date       DateTime
+  debit      Decimal   @default(0) @db.Decimal(14, 2)
+  credit     Decimal   @default(0) @db.Decimal(14, 2)
+  fineDebit  Decimal   @default(0) @db.Decimal(12, 3) // metal account in fine grams
+  fineCredit Decimal   @default(0) @db.Decimal(12, 3)
+  narration  String?
+  clearedAt  DateTime? // bank reconciliation
+
+  @@index([accountId, date])
+}
+
+model DayClose {
+  id          String   @id @default(cuid())
+  locationId  String
+  location    Location @relation(fields: [locationId], references: [id])
+  date        DateTime @db.Date
+  openingCash Decimal  @db.Decimal(14, 2)
+  cashIn      Decimal  @db.Decimal(14, 2)
+  cashOut     Decimal  @db.Decimal(14, 2)
+  closingCash Decimal  @db.Decimal(14, 2)
+  countedCash Decimal  @db.Decimal(14, 2)
+  salesTotal  Decimal  @db.Decimal(14, 2)
+  closedBy    String
+  createdAt   DateTime @default(now())
+
+  @@unique([locationId, date])
+}
+
+// ═════════════════════════ Raw material (M4) & procurement (M5) ═════════════════════════
+
+enum RawMaterialType {
+  METAL
+  DIAMOND
+  GEMSTONE
+  FINDING
+  PACKAGING
+  CONSUMABLE
+}
+
+model RawMaterial {
+  id           String          @id @default(cuid())
+  code         String          @unique
+  name         String
+  type         RawMaterialType
+  metalType    MetalType?
+  purity       String?
+  unit         String // g, ct, pcs
+  shape        String?
+  sizeRange    String?
+  quality      String?
+  reorderLevel Decimal         @default(0) @db.Decimal(12, 3)
+  rate         Decimal         @default(0) @db.Decimal(12, 2) // avg cost per unit
+  active       Boolean         @default(true)
+
+  stock        RawMaterialStock[]
+  movements    RawMaterialMovement[]
+  voucherItems VoucherItem[]
+  prItems      PurchaseRequestItem[]
+  poItems      PurchaseOrderItem[]
+  grnItems     GoodsReceiptItem[]
+  jobMaterials JobMaterial[]
+}
+
+model RawMaterialStock {
+  rawMaterialId String
+  rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id])
+  locationId    String
+  location      Location    @relation(fields: [locationId], references: [id])
+  quantity      Decimal     @default(0) @db.Decimal(14, 3)
+
+  @@id([rawMaterialId, locationId])
+}
+
+model RawMaterialMovement {
+  id            String      @id @default(cuid())
+  rawMaterialId String
+  rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id])
+  locationId    String
+  type          String // GRN, PURCHASE, ISSUE_JOB, RETURN_JOB, CONSUMPTION, ADJUSTMENT
+  quantity      Decimal     @db.Decimal(14, 3) // + in / - out
+  rate          Decimal?    @db.Decimal(12, 2)
+  reference     String?
+  note          String?
+  userId        String?
+  createdAt     DateTime    @default(now())
+
+  @@index([rawMaterialId, createdAt])
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ORDERED
+}
+
+model PurchaseRequest {
+  id          String                @id @default(cuid())
+  prNo        String                @unique
+  locationId  String
+  requestedBy String
+  reason      String?
+  neededBy    DateTime?
+  status      RequestStatus         @default(PENDING)
+  decidedBy   String?
+  createdAt   DateTime              @default(now())
+  items       PurchaseRequestItem[]
+  orders      PurchaseOrder[]
+}
+
+model PurchaseRequestItem {
+  id            String          @id @default(cuid())
+  requestId     String
+  request       PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  rawMaterialId String?
+  rawMaterial   RawMaterial?    @relation(fields: [rawMaterialId], references: [id])
+  description   String
+  quantity      Decimal         @db.Decimal(12, 3)
+  unit          String
+}
+
+enum POStatus {
+  DRAFT
+  APPROVED
+  SENT
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id           String              @id @default(cuid())
+  poNo         String              @unique
+  supplierId   String
+  supplier     Account             @relation(fields: [supplierId], references: [id])
+  locationId   String
+  requestId    String?
+  request      PurchaseRequest?    @relation(fields: [requestId], references: [id])
+  orderDate    DateTime            @default(now())
+  expectedDate DateTime?
+  status       POStatus            @default(DRAFT)
+  terms        String?
+  total        Decimal             @default(0) @db.Decimal(14, 2)
+  createdBy    String
+  createdAt    DateTime            @default(now())
+  items        PurchaseOrderItem[]
+  grns         GoodsReceipt[]
+}
+
+model PurchaseOrderItem {
+  id            String             @id @default(cuid())
+  orderId       String
+  order         PurchaseOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rawMaterialId String?
+  rawMaterial   RawMaterial?       @relation(fields: [rawMaterialId], references: [id])
+  description   String
+  quantity      Decimal            @db.Decimal(12, 3)
+  unit          String
+  rate          Decimal            @db.Decimal(12, 2)
+  amount        Decimal            @db.Decimal(14, 2)
+  receivedQty   Decimal            @default(0) @db.Decimal(12, 3)
+  grnItems      GoodsReceiptItem[]
+}
+
+enum GRNStatus {
+  PENDING_QC
+  ACCEPTED
+  PARTIAL
+  REJECTED
+}
+
+model GoodsReceipt {
+  id                String             @id @default(cuid())
+  grnNo             String             @unique
+  orderId           String?
+  order             PurchaseOrder?     @relation(fields: [orderId], references: [id])
+  supplierId        String
+  supplier          Account            @relation(fields: [supplierId], references: [id])
+  locationId        String
+  date              DateTime           @default(now())
+  supplierInvoiceNo String?
+  status            GRNStatus          @default(PENDING_QC)
+  qcBy              String?
+  qcNotes           String?
+  purchaseVoucherId String?
+  createdBy         String
+  items             GoodsReceiptItem[]
+}
+
+model GoodsReceiptItem {
+  id            String             @id @default(cuid())
+  grnId         String
+  grn           GoodsReceipt       @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  poItemId      String?
+  poItem        PurchaseOrderItem? @relation(fields: [poItemId], references: [id])
+  rawMaterialId String?
+  rawMaterial   RawMaterial?       @relation(fields: [rawMaterialId], references: [id])
+  description   String
+  receivedQty   Decimal            @db.Decimal(12, 3)
+  acceptedQty   Decimal            @default(0) @db.Decimal(12, 3)
+  rejectedQty   Decimal            @default(0) @db.Decimal(12, 3)
+  rate          Decimal            @db.Decimal(12, 2)
+}
+
+// ═════════════════════════ Production (M3) & vendor job work (M6) ═════════════════════════
+
+enum JobStatus {
+  PLANNED
+  MATERIAL_ISSUED
+  IN_PROCESS
+  RECEIVED
+  COMPLETED
+  CANCELLED
+}
+
+model JobCard {
+  id             String        @id @default(cuid())
+  jobNo          String        @unique
+  salesOrderId   String?
+  salesOrder     SalesOrder?   @relation(fields: [salesOrderId], references: [id])
+  designId       String?
+  design         Design?       @relation(fields: [designId], references: [id])
+  productId      String?
+  product        Product?      @relation(fields: [productId], references: [id])
+  karigarId      String
+  karigar        Account       @relation(fields: [karigarId], references: [id])
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id])
+  quantity       Int
+  purity         String
+  touch          Decimal       @db.Decimal(6, 2)
+  targetNetWt    Decimal       @db.Decimal(10, 3) // per piece
+  targetDiaCts   Decimal       @default(0) @db.Decimal(10, 3) // per piece
+  allowedLossPct Decimal       @default(2) @db.Decimal(5, 2)
+  labourRate     Decimal       @default(0) @db.Decimal(12, 2) // per gram
+  dueDate        DateTime?
+  priority       String        @default("NORMAL")
+  status         JobStatus     @default(PLANNED)
+  instructions   String?
+  createdBy      String
+  createdAt      DateTime      @default(now())
+  materials      JobMaterial[]
+  receipts       JobReceipt[]
+  inwards        Inward[]
+}
+
+model JobMaterial {
+  id            String      @id @default(cuid())
+  jobCardId     String
+  jobCard       JobCard     @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
+  rawMaterialId String
+  rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id])
+  direction     String // ISSUE, RETURN
+  quantity      Decimal     @db.Decimal(12, 3)
+  fineWeight    Decimal     @default(0) @db.Decimal(12, 3)
+  voucherId     String?
+  createdAt     DateTime    @default(now())
+}
+
+model JobReceipt {
+  id           String   @id @default(cuid())
+  jobCardId    String
+  jobCard      JobCard  @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
+  pcs          Int
+  grossWeight  Decimal  @db.Decimal(10, 3)
+  netWeight    Decimal  @db.Decimal(10, 3)
+  diamondCts   Decimal  @default(0) @db.Decimal(10, 3)
+  fineWeight   Decimal  @db.Decimal(10, 3)
+  lossWeight   Decimal  @default(0) @db.Decimal(10, 3)
+  labourAmount Decimal  @default(0) @db.Decimal(14, 2)
+  voucherId    String?
+  createdAt    DateTime @default(now())
+}
+
+// ═════════════════════════ Head office inward (M7) ═════════════════════════
+
+enum InwardStage {
+  QC
+  HALLMARKING
+  CERTIFICATION
+  TAGGING
+  COMPLETED
+}
+
+model Inward {
+  id         String       @id @default(cuid())
+  inwardNo   String       @unique
+  source     String // JOB_WORK, PURCHASE, CONSIGNMENT
+  jobCardId  String?
+  jobCard    JobCard?     @relation(fields: [jobCardId], references: [id])
+  supplierId String?
+  locationId String
+  location   Location     @relation(fields: [locationId], references: [id])
+  stage      InwardStage  @default(QC)
+  notes      String?
+  createdBy  String
+  createdAt  DateTime     @default(now())
+  items      InwardItem[]
+}
+
+model InwardItem {
+  id              String         @id @default(cuid())
+  inwardId        String
+  inward          Inward         @relation(fields: [inwardId], references: [id], onDelete: Cascade)
+  variantId       String
+  variant         ProductVariant @relation(fields: [variantId], references: [id])
+  grossWeight     Decimal        @db.Decimal(10, 3)
+  netWeight       Decimal        @db.Decimal(10, 3)
+  diamondCts      Decimal        @default(0) @db.Decimal(10, 3)
+  stoneCts        Decimal        @default(0) @db.Decimal(10, 3)
+  costPrice       Decimal?       @db.Decimal(12, 2)
+  qcStatus        String         @default("PENDING") // PENDING, PASS, FAIL
+  qcRemarks       String?
+  huid            String?
+  hallmarkCentre  String?
+  certLab         String?
+  certificateNo   String?
+  inventoryItemId String?        @unique
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id])
+}
+
+// ═════════════════════════ Sales orders (M9) & store services ═════════════════════════
+
+enum SalesOrderType {
+  RETAIL
+  HNI
+  CORPORATE
+  ONLINE
+}
+
+enum SalesOrderStatus {
+  CONFIRMED
+  IN_PRODUCTION
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+model SalesOrder {
+  id           String           @id @default(cuid())
+  orderNo      String           @unique
+  type         SalesOrderType
+  accountId    String
+  account      Account          @relation(fields: [accountId], references: [id])
+  locationId   String
+  location     Location         @relation(fields: [locationId], references: [id])
+  orderDate    DateTime         @default(now())
+  deliveryDate DateTime?
+  status       SalesOrderStatus @default(CONFIRMED)
+  rateFixed    Boolean          @default(false)
+  fixedRate    Decimal?         @db.Decimal(12, 2)
+  estimate     Decimal          @default(0) @db.Decimal(14, 2)
+  advance      Decimal          @default(0) @db.Decimal(14, 2)
+  poReference  String? // corporate PO number
+  notes        String?
+  createdBy    String
+  createdAt    DateTime         @default(now())
+  items        SalesOrderItem[]
+  jobCards     JobCard[]
+  vouchers     Voucher[]
+}
+
+model SalesOrderItem {
+  id              String     @id @default(cuid())
+  orderId         String
+  order           SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  description     String
+  productId       String?
+  designId        String?
+  purity          String
+  size            String?
+  clarity         String?
+  colour          String?
+  pcs             Int        @default(1)
+  grossWeight     Decimal    @db.Decimal(10, 3)
+  netWeight       Decimal    @db.Decimal(10, 3)
+  diamondCts      Decimal    @default(0) @db.Decimal(10, 3)
+  rate            Decimal    @db.Decimal(12, 2)
+  labour          Decimal    @default(0) @db.Decimal(12, 2)
+  estValue        Decimal    @db.Decimal(14, 2)
+  remarks         String?
+  inventoryItemId String? // allocated piece
+}
+
+enum RepairStatus {
+  RECEIVED
+  SENT_TO_KARIGAR
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+model Repair {
+  id             String       @id @default(cuid())
+  repairNo       String       @unique
+  accountId      String
+  account        Account      @relation(fields: [accountId], references: [id])
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id])
+  itemName       String
+  description    String // work requested
+  purity         String?
+  grossWeightIn  Decimal      @db.Decimal(10, 3)
+  netWeightIn    Decimal?     @db.Decimal(10, 3)
+  ourTag         String? // if it is our own piece
+  estimate       Decimal      @default(0) @db.Decimal(12, 2)
+  charge         Decimal?     @db.Decimal(12, 2)
+  promisedDate   DateTime?
+  karigarName    String?
+  grossWeightOut Decimal?     @db.Decimal(10, 3)
+  status         RepairStatus @default(RECEIVED)
+  photoUrl       String?
+  voucherId      String?
+  voucher        Voucher?     @relation(fields: [voucherId], references: [id])
+  log            Json         @default("[]")
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  deliveredAt    DateTime?
+}
+
+enum ExchangeKind {
+  OWN_EXCHANGE // our piece against a new purchase (lifetime exchange)
+  OWN_BUYBACK // our piece bought back for cash
+  OUTSIDE_GOLD // old gold from elsewhere
+}
+
+model Exchange {
+  id           String       @id @default(cuid())
+  exchangeNo   String       @unique
+  kind         ExchangeKind
+  accountId    String
+  account      Account      @relation(fields: [accountId], references: [id])
+  locationId   String
+  originalTag  String?
+  description  String
+  purity       String
+  grossWeight  Decimal      @db.Decimal(10, 3)
+  netWeight    Decimal      @db.Decimal(10, 3)
+  touch        Decimal      @db.Decimal(6, 2) // tested purity %
+  fineWeight   Decimal      @db.Decimal(10, 3)
+  diamondCts   Decimal      @default(0) @db.Decimal(10, 3)
+  metalRate    Decimal      @db.Decimal(12, 2) // 24K rate
+  metalValue   Decimal      @db.Decimal(14, 2)
+  diamondValue Decimal      @default(0) @db.Decimal(14, 2)
+  metalPct     Decimal      @db.Decimal(5, 2)
+  diamondPct   Decimal      @db.Decimal(5, 2)
+  finalValue   Decimal      @db.Decimal(14, 2)
+  status       String       @default("VALUED") // VALUED, ADJUSTED, PAID, CANCELLED
+  voucherId    String? // journal posting
+  voucher      Voucher?     @relation(fields: [voucherId], references: [id])
+  createdBy    String
+  createdAt    DateTime     @default(now())
+}
+
+model Refund {
+  id               String   @id @default(cuid())
+  refundNo         String   @unique
+  accountId        String?
+  account          Account? @relation(fields: [accountId], references: [id])
+  sourceRef        String // sale voucher no or online order no
+  amount           Decimal  @db.Decimal(14, 2)
+  reason           String
+  mode             String // CASH, BANK, CARD_REVERSAL, UPI, CREDIT_NOTE
+  status           String   @default("REQUESTED") // REQUESTED, APPROVED, REJECTED, PAID
+  requestedBy      String
+  decidedBy        String?
+  decidedNote      String?
+  paymentVoucherId String?
+  createdAt        DateTime @default(now())
+}
+
+// ═════════════════════════ Inventory control ═════════════════════════
+
+model StockAudit {
+  id         String           @id @default(cuid())
+  auditNo    String           @unique
+  locationId String
+  location   Location         @relation(fields: [locationId], references: [id])
+  status     String           @default("OPEN") // OPEN, CLOSED
+  startedBy  String
+  startedAt  DateTime         @default(now())
+  closedAt   DateTime?
+  scans      StockAuditScan[]
+}
+
+model StockAuditScan {
+  id        String     @id @default(cuid())
+  auditId   String
+  audit     StockAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  tagNumber String
+  result    String // FOUND, WRONG_LOCATION, NOT_IN_STOCK, UNKNOWN
+  createdAt DateTime   @default(now())
+
+  @@unique([auditId, tagNumber])
+}
+
+model ReorderLevel {
+  id         String @id @default(cuid())
+  categoryId String
+  locationId String
+  purity     String @default("ANY")
+  minPieces  Int
+
+  @@unique([categoryId, locationId, purity])
+}
+
+// ═════════════════════════ CRM & marketing (M16) ═════════════════════════
+
+model Lead {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String?
+  email        String?
+  source       String    @default("WALK_IN") // WALK_IN, WEBSITE, REFERRAL, INSTAGRAM, EXHIBITION
+  interest     String?
+  budget       Decimal?  @db.Decimal(14, 2)
+  status       String    @default("NEW") // NEW, CONTACTED, QUALIFIED, WON, LOST
+  assignedTo   String?
+  accountId    String?
+  account      Account?  @relation(fields: [accountId], references: [id])
+  nextFollowUp DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+}
+
+model Reminder {
+  id        String   @id @default(cuid())
+  title     String
+  kind      String   @default("TASK") // TASK, CALL, VISIT, PAYMENT, BIRTHDAY, ANNIVERSARY
+  dueAt     DateTime
+  done      Boolean  @default(false)
+  accountId String?
+  account   Account? @relation(fields: [accountId], references: [id])
+  userId    String
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Campaign {
+  id            String    @id @default(cuid())
+  name          String
+  channel       String // SMS, EMAIL, WHATSAPP
+  segment       String // ALL, HNI, CORPORATE, BIRTHDAY_MONTH, ANNIVERSARY_MONTH, INACTIVE_180, MARKETING_CONSENT
+  message       String
+  scheduledAt   DateTime?
+  status        String    @default("DRAFT") // DRAFT, SCHEDULED, SENT
+  audienceCount Int       @default(0)
+  sentAt        DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+}
+
+// ═════════════════════════ Approval matrix (M19) ═════════════════════════
+
+model ApprovalRule {
+  id           String  @id @default(cuid())
+  kind         String // DISCOUNT, REFUND, PURCHASE_ORDER, PURCHASE_REQUEST, JOURNAL, STOCK_ADJUSTMENT, SALE_RETURN
+  minAmount    Decimal @default(0) @db.Decimal(14, 2)
+  approverRole String
+  description  String?
+  active       Boolean @default(true)
+}
+
+model ApprovalRequest {
+  id           String    @id @default(cuid())
+  kind         String
+  entity       String
+  entityId     String
+  amount       Decimal   @default(0) @db.Decimal(14, 2)
+  summary      String
+  approverRole String
+  status       String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  requestedBy  String
+  decidedBy    String?
+  decidedAt    DateTime?
+  comment      String?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, approverRole])
+}
