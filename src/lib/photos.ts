@@ -6,8 +6,8 @@ export const photo = (id: string, w = 1200, h?: number) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=${w}${h ? `&h=${h}` : ""}`;
 
 export const HERO = {
-  hand: "1780250784120-c83d1bbbebe8", // hand with an emerald-cut diamond ring
-  ring: "1598560917807-1bae44bd2be8", // gold solitaire ring
+  hand: "1786101638986-c4a65e2b213a", // sculpted wooden hand wearing rings
+  ring: "1793054514822-e704c2d4bd1e", // gold bands, studio white
   portrait: "1785273926014-ca2f71ea856a", // portrait with gold earrings
 };
 
@@ -37,4 +37,18 @@ export const PRODUCT_PHOTOS: Record<string, [string, string, string]> = {
   "Cocktail Emerald Ring": ["1623449567043-e0cad8ee793a", "1778000000809-0ca41be9452b", "1685970730959-eb22c7b2bcd9"],
   "Hoop Huggies": ["1632525230528-ec17c49bc168", "1786520995818-db8a1620531e", "1671644730555-916aa8d8157f"],
   "Vintage Filigree Bangle": ["1758995116383-f51775896add", "1679156271456-d6068c543ee7", "1728381031272-ba3f537feadd"],
+};
+
+/** Homepage editorial photography. */
+export const HOME = {
+  hero: "1785273926014-ca2f71ea856a", // portrait in gold earrings, white top
+  bridal: "1770838446917-cf324f1be078", // bride in green sari with gold necklace
+  boutique: "1640183298005-3a4497cc6a37", // necklace set in a display case
+};
+
+/** Collection slug → photo. */
+export const COLLECTION_PHOTO: Record<string, string> = {
+  bridal: "1769706039344-7ad8d7ec2442",
+  "everyday-diamonds": "1787520309842-6a8e4b7cdd7f",
+  heritage: "1758995116383-f51775896add",
 };

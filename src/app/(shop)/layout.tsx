@@ -22,7 +22,14 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      <header className="sticky top-0 z-30 border-b border-ink/10 bg-taupe/95 backdrop-blur-sm">
+      <div className="eyebrow truncate bg-ink px-4 py-2 text-center text-[10px] text-white/80">
+        <span className="sm:hidden">Free insured shipping</span>
+        <span className="hidden sm:inline">Complimentary insured shipping</span>
+        <span className="mx-2 text-gold-300">·</span> Lifetime exchange
+        <span className="mx-2 hidden text-gold-300 sm:inline">·</span>
+        <span className="hidden sm:inline">BIS hallmarked gold</span>
+      </div>
+      <header className="sticky top-0 z-30 border-b border-line bg-ivory/95 backdrop-blur-sm">
         <div className="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-5 md:px-10">
           <div>
             <Suspense>
