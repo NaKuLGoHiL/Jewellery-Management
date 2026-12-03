@@ -6,6 +6,7 @@ import { rmSync } from "node:fs";
 import { PERMISSIONS } from "../src/lib/permissions";
 import { renderSvg, writeSvg, type ArtSpec } from "./art";
 import { seedErp } from "./seed-erp";
+import { PRODUCT_PHOTOS, photo } from "../src/lib/photos";
 
 const db = new PrismaClient();
 const PUBLIC = path.join(__dirname, "..", "public");
@@ -319,9 +320,11 @@ async function main() {
         createdAt: daysAgo(40 - allVariants.length),
         images: {
           create: [
-            { url: art(`images/products/${code}-1.svg`, ART[p.name]), alt: p.name, sortOrder: 0 },
-            { url: art(`images/products/${code}-2.svg`, ART[p.name], { zoom: 1.6 }), alt: `${p.name} close-up`, sortOrder: 1 },
-            { url: art(`images/products/${code}-3.svg`, ART[p.name], { zoom: 0.9 }), alt: `${p.name} on display`, sortOrder: 2 },
+            ...(PRODUCT_PHOTOS[p.name] ?? []).map((id, i) => ({
+              url: photo(id, 1200, 1200),
+              alt: [p.name, `${p.name} close-up`, `${p.name} styled`][i],
+              sortOrder: i,
+            })),
           ],
         },
       },

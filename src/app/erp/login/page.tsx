@@ -19,7 +19,7 @@ export default async function LoginPage() {
         <div className="animate-scale-in absolute top-1/2 left-1/2 w-[70%] -translate-x-1/2 -translate-y-1/2">
           <Tilt className="rounded-[2.5rem]" max={14}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/hero/necklace.svg" alt="" className="animate-float w-full rounded-[2.5rem] opacity-95 shadow-2xl shadow-black/50" />
+            <img src="https://images.unsplash.com/photo-1705326454924-f6777522b030?auto=format&fit=crop&q=80&w=900&h=900" alt="" className="animate-float w-full rounded-[2.5rem] opacity-95 shadow-2xl shadow-black/50" />
           </Tilt>
         </div>
         <div className="absolute inset-x-0 bottom-0 p-10 text-white">

@@ -55,7 +55,7 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
         const open = list.some((i) => i.href === active) || g === "Overview";
         return (
           <details key={g} open={open || undefined} className="group/g">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-stone-500 uppercase hover:text-stone-300">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3 pt-3 pb-1 text-[10px] font-semibold tracking-[0.18em] text-muted uppercase hover:text-ink">
               {g}
               <span className="transition-transform group-open/g:rotate-90">›</span>
             </summary>
@@ -69,11 +69,11 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
                       href={i.href}
                       onClick={onNavigate}
                       aria-current={on ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] transition-colors ${
-                        on ? "bg-white/10 font-medium text-white" : "text-stone-400 hover:bg-white/5 hover:text-stone-100"
+                      className={`flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-[13px] transition-colors ${
+                        on ? "bg-ivory font-medium text-ink shadow-[inset_2px_0_0_var(--color-ink)]" : "text-stone-700 hover:bg-ivory/60 hover:text-ink"
                       }`}
                     >
-                      <Icon size={16} className={on ? "text-gold-300" : ""} aria-hidden />
+                      <Icon size={16} strokeWidth={1.5} className={on ? "text-gold-600" : "text-muted"} aria-hidden />
                       {i.label}
                     </Link>
                   </li>

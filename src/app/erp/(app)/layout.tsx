@@ -58,47 +58,43 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
     group,
   }));
 
+  const initials = user.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+
   return (
     <div className="erp flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-stone-900 p-4 md:flex">
-        <Link href="/erp" className="mb-5 flex items-center gap-3 border-b border-white/10 px-2 pb-5">
-          <span className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-gold-300 to-gold-600 font-serif text-lg font-semibold text-stone-950 shadow-sm">
-            A
-          </span>
-          <span className="leading-tight">
-            <span className="block text-[15px] font-semibold tracking-wide text-white">Aurum Jewellers</span>
-            <span className="block text-[11px] font-medium tracking-[0.12em] text-stone-500 uppercase">ERP Console</span>
-          </span>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-rail md:flex">
+        <Link href="/erp" className="block border-b border-line px-6 py-6">
+          <span className="block font-serif text-2xl leading-none font-medium tracking-[0.28em] text-ink">AURUM</span>
+          <span className="eyebrow mt-2 block text-muted">Atelier · ERP</span>
         </Link>
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto px-3 py-3">
           <Suspense>
             <ErpNav items={items} />
           </Suspense>
         </div>
-        <div className="mt-4 border-t border-white/10 px-3 pt-4 text-sm text-stone-300">
-          <p className="font-medium text-white">{user.name}</p>
-          <p className="text-xs text-stone-400">{user.roleName}</p>
-          <div className="mt-3 flex gap-2">
-            <Link href="/" className="btn btn-sm border border-white/15 text-stone-200 hover:bg-white/5">
-              Storefront
-            </Link>
-            <form action={staffLogout}>
-              <button className="btn btn-sm border border-white/15 text-stone-200 hover:bg-white/5">Sign out</button>
-            </form>
-          </div>
+        <div className="flex items-center gap-3 border-t border-line px-5 py-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/20 font-serif text-sm text-ink">{initials}</span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[13px] font-medium text-ink">{user.name}</span>
+            <span className="eyebrow block truncate text-[10px] text-muted">{user.roleName}</span>
+          </span>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* compact header for small screens */}
-        <header className="flex items-center justify-between bg-stone-900 px-4 py-3 md:hidden">
-          <span className="font-serif text-xl text-gold-300">Aurum</span>
-          <form action={staffLogout}>
-            <button className="text-xs text-stone-300">Sign out</button>
-          </form>
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-ivory/95 px-4 backdrop-blur-sm md:px-8">
+          <p className="truncate font-serif text-lg tracking-[0.14em] text-ink uppercase">
+            Aurum Atelier <span className="text-muted">— ERP</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link href="/" className="btn-outline btn-sm">← <span className="hidden sm:inline">Back to storefront</span><span className="sm:hidden">Store</span></Link>
+            <form action={staffLogout}>
+              <button className="btn btn-sm text-muted hover:text-ink">Sign out</button>
+            </form>
+          </div>
         </header>
-        <details className="border-b border-stone-800 bg-stone-900 md:hidden">
-          <summary className="cursor-pointer list-none px-4 py-2 text-sm text-stone-300">☰ Menu</summary>
+        <details className="border-b border-line bg-rail md:hidden">
+          <summary className="eyebrow cursor-pointer list-none px-4 py-3 text-ink">☰ Menu</summary>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-3">
             <Suspense>
               <ErpNav items={items} />

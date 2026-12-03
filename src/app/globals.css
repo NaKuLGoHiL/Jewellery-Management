@@ -4,17 +4,76 @@
   --font-sans: var(--font-inter);
   --font-serif: var(--font-cormorant);
 
-  --color-ivory: #faf7f2;
-  --color-cream: #f3ede3;
-  --color-ink: #1c1917;
-  --color-muted: #78716c;
-  --color-line: #e7e0d5;
-  --color-gold-50: #fbf6ea;
-  --color-gold-100: #f4e8c8;
-  --color-gold-300: #dcbc72;
-  --color-gold-500: #b8913a;
-  --color-gold-600: #9a7529;
-  --color-gold-700: #7a5b1f;
+  /* Editorial palette: alabaster canvas, warm taupe, espresso ink */
+  --color-ivory: #f9f7f3;
+  --color-cream: #efece6;
+  --color-ink: #1e1d1b;
+  --color-muted: #6e6a63;
+  --color-line: #d5cfc7;
+  --color-taupe: #c4bdb3;
+  --color-stoneware: #d6cfc6;
+  --color-watermark: #e6e1d8;
+  --color-rail: #eae5dc;
+  --color-sage: #5c7a67;
+  --color-terracotta: #a65d47;
+
+  --color-gold-50: #f7f1e6;
+  --color-gold-100: #eee2cb;
+  --color-gold-300: #d2b88a;
+  --color-gold-500: #b5945b;
+  --color-gold-600: #9a7b45;
+  --color-gold-700: #7a6034;
+
+  /* Warm the neutral scale used throughout the UI */
+  --color-stone-50: #f9f7f3;
+  --color-stone-100: #efece6;
+  --color-stone-200: #e6e1d8;
+  --color-stone-300: #d5cfc7;
+  --color-stone-400: #b1aa9f;
+  --color-stone-500: #8a8479;
+  --color-stone-600: #6e6a63;
+  --color-stone-700: #4c4943;
+  --color-stone-800: #2f2d2a;
+  --color-stone-900: #1e1d1b;
+  --color-stone-950: #141311;
+
+  /* Semantic accents: sage (good), burnished gold (pending), terracotta (alert) */
+  --color-emerald-50: #eef2ef;
+  --color-emerald-100: #dce5df;
+  --color-emerald-200: #c0d0c5;
+  --color-emerald-300: #9db3a4;
+  --color-emerald-400: #7d9786;
+  --color-emerald-500: #5c7a67;
+  --color-emerald-600: #4f6b59;
+  --color-emerald-700: #435b4c;
+  --color-emerald-800: #374a3e;
+  --color-amber-50: #f7f1e6;
+  --color-amber-100: #eee2cb;
+  --color-amber-200: #e2cfa8;
+  --color-amber-300: #d2b88a;
+  --color-amber-400: #c3a571;
+  --color-amber-500: #b5945b;
+  --color-amber-600: #9a7b45;
+  --color-amber-700: #7a6034;
+  --color-amber-800: #634d29;
+  --color-red-50: #f6ece8;
+  --color-red-100: #eed9d1;
+  --color-red-200: #e0bcae;
+  --color-red-300: #cd9886;
+  --color-red-400: #b97a65;
+  --color-red-500: #a65d47;
+  --color-red-600: #924f3b;
+  --color-red-700: #7c4332;
+  --color-red-800: #65372a;
+}
+
+/* Micro-label: all caps, wide tracking */
+@utility eyebrow {
+  @apply text-[11px] font-medium tracking-[0.18em] uppercase;
+}
+/* Oversized watermark display type */
+@utility watermark {
+  @apply font-serif leading-[0.85] font-medium tracking-[0.02em] text-watermark uppercase select-none;
 }
 
 body {
@@ -26,31 +85,31 @@ body {
 /* ───────────── Shared primitives (design system) ─────────────
    Heights: controls 36px, small 32px. One accent (gold-600). Status colours only for status. */
 @utility btn {
-    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[11px] font-semibold tracking-[0.14em] whitespace-nowrap uppercase transition-colors duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50;
 }
 @utility btn-primary {
-    @apply btn bg-stone-900 text-white shadow-sm hover:bg-stone-800;
+    @apply btn bg-ink text-white hover:bg-stone-700;
 }
 @utility btn-gold {
-    @apply btn bg-gold-600 text-white shadow-sm hover:bg-gold-700;
+    @apply btn bg-gold-500 text-white hover:bg-gold-600;
 }
 @utility btn-outline {
-    @apply btn border border-stone-300 bg-white text-stone-800 shadow-xs hover:border-stone-400 hover:bg-stone-50;
+    @apply btn border border-ink/20 bg-transparent text-ink hover:border-ink hover:bg-ink/[0.03];
 }
 @utility btn-danger {
-    @apply btn border border-red-200 bg-white text-red-700 shadow-xs hover:border-red-300 hover:bg-red-50;
+    @apply btn border border-terracotta/40 bg-transparent text-terracotta hover:border-terracotta hover:bg-terracotta/5;
 }
 @utility btn-sm {
-    @apply h-8 gap-1.5 rounded-md px-2.5 text-xs;
+    @apply h-8 gap-1.5 px-3 text-[10px];
 }
 @utility input {
-    @apply block h-9 w-full rounded-lg border border-stone-300 bg-white px-3 text-[13px] text-stone-900 shadow-xs transition-colors duration-150 outline-none placeholder:text-stone-400 hover:border-stone-400 focus:border-gold-500 focus:ring-3 focus:ring-gold-100 disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500;
+    @apply block h-9 w-full rounded-md border border-line bg-[#fdfcfa] px-3 text-[13px] text-ink transition-colors duration-150 outline-none placeholder:text-stone-400 hover:border-taupe focus:border-ink/60 focus:ring-3 focus:ring-watermark disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500;
 }
 @utility field-label {
-    @apply mb-1.5 block text-xs font-medium text-stone-600;
+    @apply mb-1.5 block text-[10px] font-semibold tracking-[0.16em] text-muted uppercase;
 }
 @utility card {
-    @apply rounded-xl border border-stone-200 bg-white shadow-xs;
+    @apply rounded-sm border border-line bg-ivory;
 }
 @utility tbl {
     @apply w-full border-separate border-spacing-0 text-left text-[13px] text-stone-800 tabular-nums;
@@ -63,32 +122,29 @@ body {
   input[type="file"].input { @apply h-auto py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium; }
 
   .tbl th {
-    @apply sticky top-0 z-[1] h-10 border-b border-stone-200 bg-stone-50 px-3 text-[11px] font-semibold tracking-wider whitespace-nowrap text-stone-500 uppercase;
+    @apply sticky top-0 z-[1] h-10 border-b border-line bg-cream px-4 text-[10px] font-semibold tracking-[0.16em] whitespace-nowrap text-muted uppercase;
   }
-  .tbl th:first-child { @apply rounded-tl-xl; }
-  .tbl th:last-child { @apply rounded-tr-xl; }
   .tbl td {
-    @apply h-11 border-b border-stone-100 px-3 py-2 align-middle whitespace-nowrap;
+    @apply h-12 border-b border-watermark px-4 py-2 align-middle whitespace-nowrap;
   }
   /* long text cells (descriptions, notes) may wrap */
   .tbl td.text-xs, .tbl td .block { @apply whitespace-normal; }
   .tbl td.text-xs { min-width: 12rem; }
   .tbl tbody tr:last-child td { @apply border-b-0; }
   .tbl tbody tr { transition: background-color 0.15s ease; }
-  .tbl tbody tr:hover td { @apply bg-stone-50/70; }
-  .tbl tfoot td { @apply h-11 border-t border-stone-200 bg-stone-50 font-semibold text-stone-900; }
+  .tbl tbody tr:hover td { @apply bg-cream/60; }
+  .tbl tfoot td { @apply h-12 border-t border-ink/20 bg-cream font-semibold text-ink; }
   .tbl td.text-right, .tbl th.text-right { @apply tabular-nums; }
   .tbl a { @apply underline-offset-2; }
-  /* Wrap a table in .card overflow-x-auto; keep header corners clean */
-  .card > .tbl:first-child th:first-child { @apply rounded-tl-xl; }
+  .tbl .font-mono, .tbl code { @apply text-[12px] tracking-tight; }
 }
 
-/* ───────────── ERP shell: calm, data-first typography & motion ───────────── */
-.erp { font-size: 14px; background: #f7f6f3; }
-.erp h1 { letter-spacing: -0.01em; }
-.erp h2, .erp h3 { font-family: var(--font-sans), system-ui, sans-serif; letter-spacing: -0.005em; }
+/* ───────────── ERP atelier shell ───────────── */
+.erp { font-size: 14px; line-height: 1.6; background: var(--color-ivory); }
+.erp h1 { letter-spacing: 0.01em; }
+.erp h2, .erp h3 { font-family: var(--font-sans), system-ui, sans-serif; }
 .erp h2.font-serif { @apply text-base font-semibold; }
-.erp .text-muted { color: #6b6560; }
+.erp section.card > div:first-child h2 { @apply text-[11px] font-semibold tracking-[0.16em] text-ink uppercase; }
 
 /* ───────────── Motion system ───────────── */
 
@@ -384,12 +440,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 
 /* Phase 4: unify legacy pill filter rows into the segmented-control look across all ERP list pages */
   .erp a.btn-sm.rounded-full {
-    @apply h-7 rounded-md border-transparent bg-transparent px-2.5 text-xs font-medium text-stone-500 shadow-none hover:bg-stone-100 hover:text-stone-900;
+    @apply h-7 border border-line bg-transparent px-3 text-[10px] text-muted hover:border-ink/40 hover:text-ink;
   }
   .erp a.btn-sm.rounded-full.btn-primary {
-    @apply bg-white text-stone-900 shadow-xs ring-1 ring-stone-200 hover:bg-white;
+    @apply border-ink bg-ink text-white hover:bg-ink hover:text-white;
   }
-  .erp div:has(> a.btn-sm.rounded-full) {
-    @apply w-fit max-w-full gap-0.5 rounded-lg border border-stone-200 bg-stone-100/70 p-0.5;
-  }
-  .erp ol > li.rounded-full { @apply rounded-md ring-1 ring-inset ring-black/5; }
+  .erp div:has(> a.btn-sm.rounded-full) { @apply gap-1.5; }

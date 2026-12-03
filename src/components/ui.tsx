@@ -18,9 +18,9 @@ export function PageHeader({
   tabs?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6">
+    <div className="mb-8 border-b border-line pb-6">
       {back && (
-        <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1 text-xs text-stone-500">
+        <nav aria-label="Breadcrumb" className="eyebrow mb-3 flex items-center gap-1.5 text-muted">
           <Link href={back.href} className="hover:text-stone-900">
             {back.label}
           </Link>
@@ -30,8 +30,8 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-serif text-2xl font-semibold tracking-tight text-stone-900">{title}</h1>
-          {subtitle && <p className="mt-1 max-w-3xl text-sm text-stone-500">{subtitle}</p>}
+          <h1 className="font-serif text-3xl font-medium tracking-[0.02em] text-ink md:text-4xl">{title}</h1>
+          {subtitle && <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-muted">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -45,19 +45,19 @@ export function PageHeader({
 type Tone = "success" | "warning" | "danger" | "info" | "accent" | "neutral";
 
 const TONE_CLASS: Record<Tone, string> = {
-  success: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-  warning: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  danger: "bg-red-50 text-red-700 ring-red-600/15",
-  info: "bg-blue-50 text-blue-700 ring-blue-600/15",
-  accent: "bg-violet-50 text-violet-700 ring-violet-600/15",
-  neutral: "bg-stone-100 text-stone-600 ring-stone-500/15",
+  success: "bg-sage/10 text-sage ring-sage/25",
+  warning: "bg-gold-50 text-gold-700 ring-gold-500/30",
+  danger: "bg-terracotta/10 text-terracotta ring-terracotta/25",
+  info: "bg-[#eef0f0] text-[#4f6470] ring-[#4f6470]/20",
+  accent: "bg-[#f1ece8] text-[#7a5c6a] ring-[#7a5c6a]/20",
+  neutral: "bg-cream text-muted ring-ink/10",
 };
 const DOT_CLASS: Record<Tone, string> = {
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
-  info: "bg-blue-500",
-  accent: "bg-violet-500",
+  success: "bg-sage",
+  warning: "bg-gold-500",
+  danger: "bg-terracotta",
+  info: "bg-[#4f6470]",
+  accent: "bg-[#7a5c6a]",
   neutral: "bg-stone-400",
 };
 
@@ -91,7 +91,7 @@ export function Badge({ value, tone, children }: { value: string; tone?: Tone; c
   const t = tone ?? toneFor(value);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ring-1 ring-inset ${TONE_CLASS[t]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.1em] whitespace-nowrap uppercase ring-1 ring-inset ${TONE_CLASS[t]}`}
     >
       <span className={`size-1.5 rounded-full ${DOT_CLASS[t]}`} aria-hidden />
       {children ?? label(value)}
@@ -115,20 +115,20 @@ export function Stat({
   delta?: { value: string; positive?: boolean };
 }) {
   return (
-    <div className="card p-4">
+    <div className="card p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-stone-500">{label}</p>
+        <p className="eyebrow text-[10px] text-muted">{label}</p>
         {Icon && (
-          <span className="grid size-7 place-items-center rounded-md bg-stone-100 text-stone-500">
+          <span className="grid size-7 place-items-center rounded-full border border-line text-muted">
             <Icon size={15} aria-hidden />
           </span>
         )}
       </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">{value}</p>
+      <p className="mt-3 font-serif text-[2rem] leading-none font-medium text-ink tabular-nums">{value}</p>
       {(hint || delta) && (
-        <p className="mt-1 flex items-center gap-2 text-xs text-stone-500">
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted">
           {delta && (
-            <span className={delta.positive === false ? "font-medium text-red-600" : "font-medium text-emerald-600"}>
+            <span className={delta.positive === false ? "font-medium text-terracotta" : "font-medium text-sage"}>
               {delta.value}
             </span>
           )}
@@ -191,14 +191,14 @@ export function Section({
 }) {
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-stone-900">{title}</h2>
+          <h2 className="text-[11px] font-semibold tracking-[0.16em] text-ink uppercase">{title}</h2>
           {description && <p className="mt-0.5 text-xs text-stone-500">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      <div className={flush ? "" : "p-5"}>{children}</div>
     </section>
   );
 }
@@ -265,7 +265,7 @@ export function KV({ items, columns = 3 }: { items: [string, React.ReactNode][];
     <dl className={`grid grid-cols-2 gap-x-6 gap-y-4 text-sm ${cols}`}>
       {items.map(([k, v]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-xs text-stone-500">{k}</dt>
+          <dt className="eyebrow text-[10px] text-muted">{k}</dt>
           <dd className="mt-0.5 font-medium break-words text-stone-900">{v ?? "—"}</dd>
         </div>
       ))}
@@ -299,7 +299,7 @@ export function Stepper({
               <span
                 className={`grid size-7 place-items-center rounded-full text-xs font-semibold ring-1 ring-inset ${
                   done
-                    ? "bg-stone-900 text-white ring-stone-900"
+                    ? "bg-ink text-white ring-ink"
                     : isCurrent
                       ? failed
                         ? "bg-red-50 text-red-700 ring-red-300"

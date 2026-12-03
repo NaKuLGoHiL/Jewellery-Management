@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { Heart, ShoppingBag, User } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCustomer } from "@/lib/auth";
 import { getCart, getWishlist } from "@/lib/shop";
+import { ShopMenu } from "@/components/shop-menu";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [categories, customer, cart, wish] = await Promise.all([
@@ -11,60 +14,75 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     getWishlist(),
   ]);
   const bagCount = cart.reduce((s, l) => s + l.q, 0);
+  const menu = [
+    { href: "/shop", label: "All jewellery" },
+    ...categories.map((c) => ({ href: `/shop?category=${c.slug}`, label: c.name })),
+    { href: "/shop?collection=bridal", label: "Bridal" },
+  ];
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="scroll-progress" aria-hidden />
-      <div className="bg-ink py-1.5 text-center text-[11px] tracking-widest text-gold-100 uppercase">
-        BIS hallmarked gold · Certified diamonds · Lifetime exchange
-      </div>
-      <header className="header-shrink sticky top-0 z-30 border-b border-line/70 bg-ivory/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-          <Link href="/" className="font-serif text-3xl font-semibold tracking-wide transition-colors hover:text-gold-700">
-            Aurum
+    <div className="flex min-h-screen flex-col bg-ivory">
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-taupe/95 backdrop-blur-sm">
+        <div className="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-5 md:px-10">
+          <div>
+            <Suspense>
+              <ShopMenu items={menu} />
+            </Suspense>
+          </div>
+          <Link href="/" className="font-serif text-2xl font-medium tracking-[0.32em] text-ink" aria-label="Aurum home">
+            AURUM
           </Link>
-          <form action="/shop" className="ml-auto hidden flex-1 md:block md:max-w-sm">
-            <input name="q" placeholder="Search rings, necklaces, diamonds…" className="input rounded-full transition-shadow focus:shadow-md" />
-          </form>
-          <nav className="ml-auto flex items-center gap-4 text-sm md:ml-0">
-            <Link href="/wishlist" className="hover:text-gold-700">Wishlist{wish.length > 0 && <span key={wish.length} className="animate-pop ml-0.5 inline-block">({wish.length})</span>}</Link>
-            <Link href={customer ? "/account" : "/account/login"} className="hover:text-gold-700">
-              {customer ? customer.name.split(" ")[0] : "Sign in"}
+          <nav className="flex items-center justify-end gap-4 text-ink md:gap-5">
+            <Link href="/erp" className="eyebrow hidden rounded-full border border-ink/25 px-3 py-1.5 transition-colors hover:border-ink lg:inline-block">
+              ERP Portal
             </Link>
-            <Link href="/cart" className="sheen rounded-full bg-ink px-3.5 py-1.5 text-white transition hover:bg-stone-700">
-              Bag {bagCount > 0 && <span key={bagCount} className="animate-pop ml-1 inline-block text-gold-300">{bagCount}</span>}
+            <Link href="/wishlist" aria-label={`Wishlist (${wish.length})`} className="relative hover:opacity-70">
+              <Heart size={18} strokeWidth={1.5} aria-hidden />
+              {wish.length > 0 && <Count n={wish.length} />}
+            </Link>
+            <Link href={customer ? "/account" : "/account/login"} aria-label={customer ? "My account" : "Sign in"} className="hover:opacity-70">
+              <User size={18} strokeWidth={1.5} aria-hidden />
+            </Link>
+            <Link href="/cart" aria-label={`Bag (${bagCount})`} className="relative hover:opacity-70">
+              <ShoppingBag size={18} strokeWidth={1.5} aria-hidden />
+              {bagCount > 0 && <Count n={bagCount} />}
             </Link>
           </nav>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 pb-2 text-xs tracking-widest uppercase">
-          <Link href="/shop" className="link-grow shrink-0 pb-0.5 transition-colors hover:text-gold-700">All jewellery</Link>
-          {categories.map((c) => (
-            <Link key={c.id} href={`/shop?category=${c.slug}`} className="link-grow shrink-0 pb-0.5 transition-colors hover:text-gold-700">{c.name}</Link>
-          ))}
-          <Link href="/shop?metal=GOLD" className="link-grow shrink-0 pb-0.5 transition-colors hover:text-gold-700">Gold</Link>
-          <Link href="/shop?stone=DIAMOND" className="link-grow shrink-0 pb-0.5 transition-colors hover:text-gold-700">Diamond</Link>
-        </nav>
       </header>
+
       <main className="flex-1">{children}</main>
-      <footer className="mt-16 border-t border-line bg-cream">
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 text-sm sm:grid-cols-3">
-          <div>
-            <p className="font-serif text-2xl">Aurum</p>
-            <p className="mt-2 text-muted">Fine jewellery, crafted in-house from design to delivery.</p>
-          </div>
-          <div className="space-y-1 text-muted">
-            <p className="font-medium text-ink">Promise</p>
-            <p>100% BIS hallmarked gold</p>
-            <p>IGI / GIA certified diamonds</p>
-            <p>Transparent price breakup</p>
-          </div>
-          <div className="space-y-1 text-muted">
-            <p className="font-medium text-ink">Help</p>
-            <Link href="/account" className="block hover:text-ink">Track your order</Link>
-            <Link href="/erp/login" className="block hover:text-ink">Staff login</Link>
+
+      <footer className="bg-ink text-white/70">
+        <div className="mx-auto max-w-[1400px] px-5 pt-16 md:px-10">
+          <p className="font-serif text-[clamp(3rem,12vw,9rem)] leading-none tracking-[0.12em] text-white/10 select-none">AURUM</p>
+          <div className="mt-10 grid gap-8 border-t border-white/10 py-10 text-sm sm:grid-cols-3">
+            <div>
+              <p className="eyebrow text-white">The atelier</p>
+              <p className="mt-3 max-w-xs leading-relaxed">Fine jewellery, crafted in-house from first sketch to final polish.</p>
+            </div>
+            <div className="space-y-2">
+              <p className="eyebrow text-white">Our promise</p>
+              <p>100% BIS hallmarked gold</p>
+              <p>IGI / GIA certified diamonds</p>
+              <p>Transparent price breakup</p>
+            </div>
+            <div className="space-y-2">
+              <p className="eyebrow text-white">Client services</p>
+              <Link href="/account" className="block hover:text-white">Track your order</Link>
+              <Link href="/erp/login" className="block hover:text-white">Staff login</Link>
+            </div>
           </div>
         </div>
       </footer>
     </div>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  return (
+    <span className="absolute -top-1.5 -right-2 grid size-4 place-items-center rounded-full bg-ink text-[9px] font-semibold text-white">
+      {n}
+    </span>
   );
 }
