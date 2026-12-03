@@ -54,9 +54,3 @@ export const PERMISSIONS = [
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
 
-export function moduleOf(key: string) {
-  return key.split(".")[0];
-}
-export function actionOf(key: string) {
-  return key.split(".")[1];
-}

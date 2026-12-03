@@ -189,8 +189,6 @@ export async function requestApproval(
   return tx.approvalRequest.create({ data: opts });
 }
 
-/** Fine weight in grams of pure metal. */
-export const fineOf = (net: number, touch: number, wastage = 0) => r3((net * (touch + wastage)) / 100);
 
 /** Standard purity → touch % (fineness). */
 export const TOUCH: Record<string, number> = {
