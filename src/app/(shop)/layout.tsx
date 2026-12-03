@@ -46,8 +46,12 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
               ))}
             </nav>
           </div>
-          <Link href="/" className="font-display text-[2.6rem] leading-none text-ink transition-[letter-spacing,opacity] duration-500 hover:opacity-70" aria-label="Aurum home">
-            A
+          <Link
+            href="/"
+            className="font-display text-[1.6rem] leading-none tracking-[0.18em] text-ink uppercase transition-[letter-spacing,opacity] duration-500 hover:tracking-[0.24em] hover:opacity-70 sm:text-[2rem]"
+            aria-label="Aurum home"
+          >
+            Aurum
           </Link>
           <nav className="flex items-center justify-end gap-5 text-ink">
             <Link href="/erp" className="nav-link hidden text-[13px] lg:inline">

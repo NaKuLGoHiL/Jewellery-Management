@@ -156,7 +156,7 @@ export default async function Home() {
       <section className="bg-butter">
         <div className="mx-auto max-w-[1500px] px-5 py-20 md:px-8 md:py-28">
           <SectionHeading eyebrow="Most loved" title="Bestsellers" action={{ href: "/shop", label: "Shop all" }} />
-          <div className="drift-cols grid grid-cols-2 gap-x-5 gap-y-12 md:grid-cols-4 md:pb-10">
+          <div className="drift-cols grid grid-cols-2 gap-x-5 gap-y-12 md:grid-cols-4">
             {bestsellers.map((p, i) => (
               <ProductCard key={p.slug} p={p} index={i} />
             ))}

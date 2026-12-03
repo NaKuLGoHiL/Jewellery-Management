@@ -55,7 +55,7 @@ export function ShopMenu({ items }: { items: Item[] }) {
             <button type="button" onClick={() => setOpen(false)} className="eyebrow flex items-center gap-2">
               <X size={16} aria-hidden /> Close
             </button>
-            <span className="font-display text-4xl leading-none">A</span>
+            <span className="font-display text-2xl leading-none tracking-[0.18em] uppercase">Aurum</span>
             <Link href="/erp" className="eyebrow hidden sm:inline">ERP Portal →</Link>
           </div>
 
