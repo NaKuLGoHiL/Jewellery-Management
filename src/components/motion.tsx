@@ -141,3 +141,47 @@ export function Magnetic({ children, strength = 0.25 }: { children: React.ReactN
     </span>
   );
 }
+
+/**
+ * Publishes the pointer position over an element as CSS vars --px / --py (-1 … 1),
+ * throttled to one write per frame. Children move with them via the `translate`
+ * property, so it composes with scroll-driven `transform` animations.
+ */
+export function PointerDepth({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced() || !window.matchMedia("(pointer: fine)").matches) return;
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    const write = () => {
+      raf = 0;
+      el.style.setProperty("--px", x.toFixed(3));
+      el.style.setProperty("--py", y.toFixed(3));
+    };
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(write);
+    };
+    const leave = () => {
+      x = 0;
+      y = 0;
+      if (!raf) raf = requestAnimationFrame(write);
+    };
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+  return (
+    <div ref={ref} className={`pointer-depth ${className}`}>
+      {children}
+    </div>
+  );
+}

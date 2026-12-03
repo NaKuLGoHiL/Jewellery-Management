@@ -1,9 +1,12 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import type { MetalType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { catalog, type CatalogFilters } from "@/lib/catalog";
 import { ProductCard } from "@/components/product-card";
+import { OliveHero } from "@/components/olive-hero";
+import { EDITORIAL, photo } from "@/lib/photos";
 
 export const metadata = { title: "Shop" };
 
@@ -74,151 +77,171 @@ export default async function ShopPage(props: PageProps<"/shop">) {
   if (f.inStock) chips.push({ label: "In stock", href: hrefWith(current, { inStock: undefined }) });
   if (f.q) chips.push({ label: `“${f.q}”`, href: hrefWith(current, { q: undefined }) });
 
+  const sortLabel = SORTS.find((o) => o.value === (current.sort === "new" ? "" : current.sort ?? ""))?.label ?? "Newest";
+  const editorial = chips.length === 0 && products.length >= 8;
+
+  // Interleave editorial model tiles into the product grid.
+  type Cell = { kind: "product"; p: (typeof products)[number] } | { kind: "tile"; id: string; big: boolean };
+  const cells: Cell[] = [];
+  products.forEach((p, i) => {
+    if (editorial && i === 4) cells.push({ kind: "tile", id: EDITORIAL.tiles[0], big: true });
+    if (editorial && i === 12) {
+      cells.push({ kind: "tile", id: EDITORIAL.tiles[1], big: false });
+      cells.push({ kind: "tile", id: EDITORIAL.tiles[2], big: false });
+    }
+    cells.push({ kind: "product", p });
+  });
+
   return (
-    <div className="mx-auto max-w-[1400px] px-5 py-10 md:px-10 md:py-14">
-      {/* Heading */}
-      <div className="border-b border-line pb-6">
-        <p className="eyebrow text-muted">
-          <Link href="/" className="hover:text-ink">Home</Link> <span className="mx-1.5">/</span> Shop
-        </p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-serif text-4xl font-medium tracking-[0.04em] uppercase md:text-6xl">{title}</h1>
-          <div className="flex items-center gap-5">
-            <span className="eyebrow text-muted">{products.length} {products.length === 1 ? "piece" : "pieces"}</span>
-            <span className="h-4 w-px bg-line" aria-hidden />
-            <nav aria-label="Sort" className="flex items-center gap-4">
-              {SORTS.map((o) => {
-                const on = (current.sort ?? "") === o.value || (!current.sort && o.value === "") || (current.sort === "new" && o.value === "");
-                return (
-                  <Link
-                    key={o.label}
-                    href={hrefWith(current, { sort: o.value || undefined })}
-                    aria-current={on ? "true" : undefined}
-                    className={`eyebrow pb-0.5 transition-colors ${on ? "border-b border-ink text-ink" : "text-muted hover:text-ink"}`}
-                  >
-                    {o.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-      </div>
+    <>
+      <OliveHero
+        size="md"
+        title={title}
+        image={EDITORIAL.tiles[3]}
+        left={
+          <p>
+            <Link href="/" transitionTypes={["nav-back"]} className="nav-link pointer-events-auto hover:text-white">Home</Link> <span className="mx-1">/</span> Catalog
+          </p>
+        }
+        right={<p>{products.length} {products.length === 1 ? "piece" : "pieces"} · hallmarked gold &amp; certified diamonds</p>}
+      />
 
-      <div className="mt-8 grid gap-10 md:grid-cols-[230px_1fr] md:gap-14">
-        {/* Filters */}
-        <aside>
-          <input id="filters-toggle" type="checkbox" className="peer hidden" />
-          <label htmlFor="filters-toggle" className="btn-outline w-full cursor-pointer md:hidden">
-            <SlidersHorizontal size={14} aria-hidden /> Filters
-          </label>
-          <div className="mt-6 hidden peer-checked:block md:sticky md:top-24 md:mt-0 md:block">
-            <p className="eyebrow flex items-center gap-2 border-b border-ink pb-3 text-ink">
-              <SlidersHorizontal size={13} aria-hidden /> Refine
-            </p>
-
+      <div className="mx-auto max-w-[1500px] px-5 pb-20 md:px-8">
+        {/* Filter bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+          <div className="chip-in flex flex-wrap items-center gap-2">
             {groups.map((g) =>
               g.options.length === 0 ? null : (
-                <details key={g.key} open className="group border-b border-line">
-                  <summary className="eyebrow flex cursor-pointer list-none items-center justify-between py-4 text-ink">
-                    {g.title}
-                    <span className="text-base leading-none font-light text-muted transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <ul className="space-y-1 pb-4">
-                    {g.options.map((o) => {
-                      const on = current[g.key] === o.value;
-                      return (
-                        <li key={o.value}>
-                          <Link
-                            href={hrefWith(current, { [g.key]: on ? undefined : o.value })}
-                            aria-current={on ? "true" : undefined}
-                            className={`flex items-center gap-3 py-1 text-[13px] transition-colors ${on ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
-                          >
-                            <span
-                              aria-hidden
-                              className={`grid size-3.5 place-items-center rounded-full border ${on ? "border-ink" : "border-taupe"}`}
-                            >
-                              {on && <span className="size-1.5 rounded-full bg-ink" />}
-                            </span>
-                            {o.label}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
+                <Dropdown key={g.key} label={g.title} active={!!current[g.key]}>
+                  {g.options.map((o) => {
+                    const on = current[g.key] === o.value;
+                    return (
+                      <Link
+                        key={o.value}
+                        href={hrefWith(current, { [g.key]: on ? undefined : o.value })}
+                        aria-current={on ? "true" : undefined}
+                        className={`flex items-center justify-between gap-6 px-4 py-2 text-[13px] hover:bg-ivory ${on ? "font-medium text-ink" : "text-muted"}`}
+                      >
+                        {o.label}
+                        {on && <Check size={13} aria-hidden />}
+                      </Link>
+                    );
+                  })}
+                </Dropdown>
               ),
             )}
-
-            {/* Price */}
-            <details open className="group border-b border-line">
-              <summary className="eyebrow flex cursor-pointer list-none items-center justify-between py-4 text-ink">
-                Price (₹)
-                <span className="text-base leading-none font-light text-muted transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <form action="/shop" className="pb-5">
+            <Dropdown label="Price" active={!!(f.min || f.max || f.inStock)}>
+              <form action="/shop" className="w-64 px-4 py-3">
                 {KEYS.filter((k) => k !== "min" && k !== "max" && current[k]).map((k) => (
                   <input key={k} type="hidden" name={k} value={current[k]} />
                 ))}
                 <div className="flex items-end gap-3">
-                  <input name="min" type="number" min={0} placeholder="Min" aria-label="Minimum price" defaultValue={f.min}
-                    className="w-full border-0 border-b border-taupe bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone-400 focus:border-ink focus:shadow-none" />
+                  <input name="min" type="number" min={0} placeholder="Min ₹" aria-label="Minimum price" defaultValue={f.min}
+                    className="w-full border-0 border-b border-line bg-transparent py-1.5 text-[13px] outline-none focus:border-ink focus:shadow-none" />
                   <span className="pb-1.5 text-muted">–</span>
-                  <input name="max" type="number" min={0} placeholder="Max" aria-label="Maximum price" defaultValue={f.max}
-                    className="w-full border-0 border-b border-taupe bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone-400 focus:border-ink focus:shadow-none" />
+                  <input name="max" type="number" min={0} placeholder="Max ₹" aria-label="Maximum price" defaultValue={f.max}
+                    className="w-full border-0 border-b border-line bg-transparent py-1.5 text-[13px] outline-none focus:border-ink focus:shadow-none" />
                 </div>
-                <button className="btn-primary btn-sm mt-4 w-full">Apply price</button>
+                <button className="mt-4 h-9 w-full rounded-full bg-olive-deep text-[11px] font-semibold tracking-[0.14em] text-butter uppercase">Apply</button>
               </form>
-            </details>
-
-            {/* Availability */}
-            <Link
-              href={hrefWith(current, { inStock: f.inStock ? undefined : "1" })}
-              className="flex items-center justify-between border-b border-line py-4"
-            >
-              <span className="eyebrow text-ink">In stock only</span>
-              <span aria-hidden className={`relative h-5 w-9 rounded-full transition-colors ${f.inStock ? "bg-ink" : "bg-taupe"}`}>
-                <span className={`absolute top-0.5 size-4 rounded-full bg-ivory transition-all ${f.inStock ? "left-[18px]" : "left-0.5"}`} />
-              </span>
-            </Link>
-
-            {chips.length > 0 && (
-              <Link href="/shop" className="eyebrow mt-5 inline-flex items-center gap-1.5 text-muted hover:text-ink">
-                <X size={12} aria-hidden /> Clear all
+              <Link
+                href={hrefWith(current, { inStock: f.inStock ? undefined : "1" })}
+                className="flex items-center justify-between border-t border-line px-4 py-3 text-[13px] text-ink hover:bg-ivory"
+              >
+                In stock only
+                <span aria-hidden className={`relative h-5 w-9 rounded-full transition-colors ${f.inStock ? "bg-olive-deep" : "bg-stone-300"}`}>
+                  <span className={`absolute top-0.5 size-4 rounded-full bg-butter transition-all ${f.inStock ? "left-[18px]" : "left-0.5"}`} />
+                </span>
               </Link>
+            </Dropdown>
+          </div>
+          <Dropdown label={<>Sort by <span className="font-medium">{sortLabel}</span></>} align="right" plain>
+            {SORTS.map((o) => (
+              <Link
+                key={o.label}
+                href={hrefWith(current, { sort: o.value || undefined })}
+                className={`block px-4 py-2 text-[13px] hover:bg-ivory ${sortLabel === o.label ? "font-medium text-ink" : "text-muted"}`}
+              >
+                {o.label}
+              </Link>
+            ))}
+          </Dropdown>
+        </div>
+
+        {chips.length > 0 && (
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            {chips.map((c) => (
+              <Link
+                key={c.label}
+                href={c.href}
+                className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-3 py-1 text-[12px] text-ink transition-colors hover:border-ink"
+              >
+                {c.label} <X size={11} aria-hidden />
+              </Link>
+            ))}
+            <Link href="/shop" className="ml-1 text-[12px] text-muted underline underline-offset-4 hover:text-ink">Clear all</Link>
+          </div>
+        )}
+
+        {products.length === 0 ? (
+          <div className="bg-butter px-6 py-20 text-center">
+            <p className="font-display text-3xl uppercase">Nothing matches these filters</p>
+            <Link href="/shop" className="btn-outline mt-6">View all jewellery</Link>
+          </div>
+        ) : (
+          <div className="cascade grid grid-flow-dense grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4 md:gap-x-4">
+            {cells.map((c) =>
+              c.kind === "product" ? (
+                <ProductCard key={c.p.slug} p={c.p} />
+              ) : (
+                <div key={c.id} className={`tile-reveal relative overflow-clip bg-olive ${c.big ? "col-span-2 md:row-span-2" : "col-span-2"}`}>
+                  <img
+                    src={photo(c.id, 1200, 1300)}
+                    alt="Model wearing Aurum gold jewellery"
+                    loading="lazy"
+                    className={`h-full w-full object-cover ${c.big ? "aspect-[4/5] md:aspect-auto" : "aspect-[4/3]"}`}
+                  />
+                </div>
+              ),
             )}
           </div>
-        </aside>
-
-        {/* Results */}
-        <div>
-          {chips.length > 0 && (
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-              {chips.map((c) => (
-                <Link
-                  key={c.label}
-                  href={c.href}
-                  className="eyebrow inline-flex items-center gap-2 rounded-full border border-ink/20 px-3 py-1.5 text-[10px] text-ink transition-colors hover:border-ink"
-                >
-                  {c.label} <X size={11} aria-hidden />
-                </Link>
-              ))}
-            </div>
-          )}
-          {products.length === 0 ? (
-            <div className="border border-line px-6 py-16 text-center">
-              <p className="font-serif text-2xl">Nothing matches these filters</p>
-              <Link href="/shop" className="btn-outline mt-5">View all jewellery</Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-3">
-              {products.map((p, i) => (
-                <ProductCard key={p.slug} p={p} index={i} />
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </div>
+    </>
+  );
+}
+
+/** A small olive filter chip that opens a dropdown panel (no JS: native <details>). */
+function Dropdown({
+  label,
+  children,
+  active,
+  align = "left",
+  plain,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+  active?: boolean;
+  align?: "left" | "right";
+  plain?: boolean;
+}) {
+  return (
+    <details className="group relative">
+      <summary
+        className={`flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm px-3 text-[12px] transition-colors select-none [&::-webkit-details-marker]:hidden ${
+          plain ? "text-ink" : active ? "bg-olive-deep text-butter" : "bg-olive text-butter hover:bg-olive-deep"
+        }`}
+      >
+        {label}
+        <ChevronDown size={13} className="transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div
+        className={`dropdown-panel absolute top-full z-20 mt-1 min-w-48 overflow-hidden border border-line bg-butter py-1 shadow-lg ${
+          align === "right" ? "right-0" : "left-0"
+        }`}
+      >
+        {children}
+      </div>
+    </details>
   );
 }

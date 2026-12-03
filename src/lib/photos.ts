@@ -52,3 +52,15 @@ export const COLLECTION_PHOTO: Record<string, string> = {
   "everyday-diamonds": "1787520309842-6a8e4b7cdd7f",
   heritage: "1758995116383-f51775896add",
 };
+
+/** Olive catalog: centred model portrait + editorial model tiles. */
+export const EDITORIAL = {
+  hero: "1793390631958-f498b710dee0",
+  tiles: [
+    "1698259947580-90ffe913b711",
+    "1649810703076-55cc1293a9f7",
+    "1728646996588-9ae7ef3c9633",
+    "1728647771865-636b715674f4",
+    "1633555234540-bb6db7f1ab80",
+  ],
+};

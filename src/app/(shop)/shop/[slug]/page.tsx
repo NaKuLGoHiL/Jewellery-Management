@@ -41,7 +41,7 @@ export default async function ProductPage(props: PageProps<"/shop/[slug]">) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <p className="mb-4 text-xs text-muted">
-        <Link href="/">Home</Link> / <Link href={`/shop?category=${p.category.slug}`}>{p.category.name}</Link> / {p.name}
+        <Link href="/" transitionTypes={["nav-back"]} className="nav-link">Home</Link> / <Link href={`/shop?category=${p.category.slug}`} transitionTypes={["nav-back"]} className="nav-link">{p.category.name}</Link> / {p.name}
       </p>
       <div className="grid gap-10 md:grid-cols-2">
         <div className="md:sticky md:top-32 md:self-start">
@@ -106,7 +106,7 @@ export default async function ProductPage(props: PageProps<"/shop/[slug]">) {
 
           <div className="mt-8 rounded-lg border border-line bg-white p-4 text-sm">
             <p className="mb-2 font-medium">Price breakup</p>
-            <dl className="space-y-1">
+            <dl className="stagger space-y-1">
               <div className="flex justify-between"><dt>{p.purity} {label(p.metalType).toLowerCase()} · {grams(selected.netWeight)} @ {money(price.ratePerGram)}/g</dt><dd>{money(price.metalValue)}</dd></div>
               <div className="flex justify-between"><dt>Making charges</dt><dd>{money(price.makingCharge)}</dd></div>
               {price.stoneValue > 0 && <div className="flex justify-between"><dt>Diamonds & stones</dt><dd>{money(price.stoneValue)}</dd></div>}
@@ -136,7 +136,7 @@ export default async function ProductPage(props: PageProps<"/shop/[slug]">) {
       {related.length > 0 && (
         <section className="mt-16">
           <h2 className="mb-6 font-serif text-2xl font-semibold">You may also like</h2>
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-4">{related.map((r, i) => <ProductCard key={r.slug} p={r} index={i} />)}</div>
+          <div className="cascade grid grid-cols-2 gap-6 md:grid-cols-4">{related.map((r, i) => <ProductCard key={r.slug} p={r} index={i} />)}</div>
         </section>
       )}
     </div>
