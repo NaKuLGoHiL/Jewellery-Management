@@ -64,3 +64,29 @@ export const EDITORIAL = {
     "1633555234540-bb6db7f1ab80",
   ],
 };
+
+/** Atelier homepage: close, warm "worn" photography. */
+export const ATELIER = {
+  /** Orbit hero thumbnails (worn on neck, hand, ear). */
+  orbit: [
+    { id: "1633555234296-657a18d8b81a", label: "Layered chain" },
+    { id: "1616837874254-8d5aaa63e273", label: "Snake chain" },
+    { id: "1601121141461-920cb1993441", label: "Temple pendant" },
+    { id: "1786228578869-71ecde3dc43e", label: "Solitaire" },
+    { id: "1728647771865-636b715674f4", label: "Curb link" },
+    { id: "1671644730555-916aa8d8157f", label: "Gold hoop" },
+    { id: "1633555234540-bb6db7f1ab80", label: "Herringbone" },
+    { id: "1766174731065-551e4bdb0a23", label: "Cocktail ring" },
+  ],
+  /** Full-bleed scroll reveal. */
+  reveal: "1793390631958-f498b710dee0",
+  /** Collection slug → worn photo; "all" for the catch-all card. */
+  collections: {
+    bridal: "1770838446917-cf324f1be078",
+    "everyday-diamonds": "1698259947580-90ffe913b711",
+    heritage: "1769706039344-7ad8d7ec2442",
+    all: "1649810703076-55cc1293a9f7",
+  } as Record<string, string>,
+  studio: "1633555234540-bb6db7f1ab80",
+  studioThumb: "1728646996588-9ae7ef3c9633",
+};

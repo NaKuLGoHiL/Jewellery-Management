@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Heart, Search, ShoppingBag, User } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCustomer } from "@/lib/auth";
 import { getCart, getWishlist } from "@/lib/shop";
 import { ShopMenu } from "@/components/shop-menu";
-import { SplitChars } from "@/components/split-text";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const [categories, customer, cart, wish] = await Promise.all([
+  const [categories, collections, customer, cart, wish] = await Promise.all([
     db.category.findMany({ where: { parentId: null }, orderBy: { name: "asc" } }),
+    db.collection.findMany({ orderBy: { name: "asc" } }),
     getCustomer(),
     getCart(),
     getWishlist(),
@@ -22,15 +21,18 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   ];
 
   const links = [
-    { href: "/shop", label: "Catalog" },
-    { href: "/shop?sort=new", label: "New In" },
-    { href: "/shop?collection=bridal", label: "Gifts" },
-    { href: "/#about", label: "About Us" },
+    { href: "/shop", label: "Shop" },
+    { href: "/#collections", label: "Collections" },
+    { href: "/shop?collection=bridal", label: "Bridal" },
+    { href: "/#studio", label: "About" },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      <header className="header-elevate sticky top-0 z-30 bg-butter" style={{ viewTransitionName: "site-header" }}>
+      <header
+        className="header-elevate sticky top-0 z-30 bg-ivory/85 backdrop-blur-md"
+        style={{ viewTransitionName: "site-header" }}
+      >
         <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-5 md:px-8">
           <div className="flex items-center">
             <div className="md:hidden">
@@ -38,7 +40,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
                 <ShopMenu items={menu} />
               </Suspense>
             </div>
-            <nav className="hidden items-center gap-8 text-[13px] text-ink md:flex">
+            <nav className="hidden items-center gap-9 text-[11px] font-medium tracking-[0.14em] text-ink uppercase md:flex">
               {links.map((l) => (
                 <Link key={l.label} href={l.href} className="nav-link">
                   {l.label}
@@ -46,30 +48,24 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
               ))}
             </nav>
           </div>
-          <Link
-            href="/"
-            className="font-display text-[1.6rem] leading-none tracking-[0.18em] text-ink uppercase transition-[letter-spacing,opacity] duration-500 hover:tracking-[0.24em] hover:opacity-70 sm:text-[2rem]"
-            aria-label="Aurum home"
-          >
-            Aurum
+
+          <Link href="/" aria-label="Aurum home" className="group flex flex-col items-center leading-none text-ink">
+            <span className="font-display text-[1.9rem] italic transition-opacity duration-500 group-hover:opacity-70">Aurum</span>
+            <span className="mt-0.5 text-[7px] font-semibold tracking-[0.32em] uppercase">Fine jewellery</span>
           </Link>
-          <nav className="flex items-center justify-end gap-5 text-ink">
-            <Link href="/erp" className="nav-link hidden text-[13px] lg:inline">
-              ERP Portal
+
+          <nav className="flex items-center justify-end gap-6 text-[11px] font-medium tracking-[0.14em] text-ink uppercase">
+            <Link href="/erp" className="nav-link hidden lg:inline">
+              ERP
             </Link>
-            <Link href="/shop" aria-label="Search" className="icon-hop hidden sm:block">
-              <Search size={18} strokeWidth={1.4} aria-hidden />
+            <Link href="/wishlist" className="nav-link hidden sm:inline">
+              Wishlist ({wish.length})
             </Link>
-            <Link href="/wishlist" aria-label={`Wishlist (${wish.length})`} className="icon-hop relative hidden sm:block">
-              <Heart size={18} strokeWidth={1.4} aria-hidden />
-              {wish.length > 0 && <Count n={wish.length} />}
+            <Link href={customer ? "/account" : "/account/login"} className="nav-link hidden sm:inline">
+              {customer ? "Account" : "Log in"}
             </Link>
-            <Link href={customer ? "/account" : "/account/login"} aria-label={customer ? "My account" : "Sign in"} className="icon-hop">
-              <User size={18} strokeWidth={1.4} aria-hidden />
-            </Link>
-            <Link href="/cart" aria-label={`Bag (${bagCount})`} className="icon-hop relative">
-              <ShoppingBag size={18} strokeWidth={1.4} aria-hidden />
-              {bagCount > 0 && <Count n={bagCount} />}
+            <Link href="/cart" className="nav-link">
+              Cart ({bagCount})
             </Link>
           </nav>
         </div>
@@ -77,38 +73,64 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
       <main className="flex-1">{children}</main>
 
-      <footer id="about" className="bg-olive-deep text-butter/70">
-        <div className="mx-auto max-w-[1500px] px-5 pt-16 md:px-8">
-          <p className="scroll-chars font-display text-[clamp(3.5rem,14vw,11rem)] leading-none tracking-[0.04em] text-butter/15 uppercase select-none">
-            <SplitChars text="Aurum" />
-          </p>
-          <div className="mt-10 grid gap-8 border-t border-butter/15 py-10 text-sm sm:grid-cols-3">
-            <div>
-              <p className="eyebrow text-butter">The atelier</p>
-              <p className="mt-3 max-w-xs leading-relaxed">Fine jewellery, crafted in-house from first sketch to final polish.</p>
-            </div>
-            <div className="space-y-2">
-              <p className="eyebrow text-butter">Our promise</p>
-              <p>100% BIS hallmarked gold</p>
-              <p>IGI / GIA certified diamonds</p>
-              <p>Transparent price breakup</p>
-            </div>
-            <div className="space-y-2">
-              <p className="eyebrow text-butter">Client services</p>
-              <Link href="/account" className="nav-link block w-fit hover:text-butter">Track your order</Link>
-              <Link href="/erp/login" className="nav-link block w-fit hover:text-butter">Staff login</Link>
-            </div>
+      <footer className="relative overflow-hidden bg-olive-deep text-butter/60">
+        <div className="relative mx-auto grid max-w-[1500px] gap-10 px-5 pt-16 pb-10 text-[13px] md:grid-cols-[1.4fr_1fr_1fr_1fr_1.6fr] md:px-8">
+          <div className="leading-none text-butter">
+            <p className="font-display text-3xl italic">Aurum</p>
+            <p className="mt-1 text-[7px] font-semibold tracking-[0.32em] uppercase">Fine jewellery</p>
+          </div>
+          <FooterCol
+            title="Shop"
+            links={[
+              { href: "/shop", label: "All jewellery" },
+              ...categories.slice(0, 5).map((c) => ({ href: `/shop?category=${c.slug}`, label: c.name })),
+            ]}
+          />
+          <FooterCol
+            title="Explore"
+            links={[
+              ...collections.map((c) => ({ href: `/shop?collection=${c.slug}`, label: c.name })),
+              { href: "/#studio", label: "Our atelier" },
+            ]}
+          />
+          <FooterCol
+            title="Help"
+            links={[
+              { href: "/account", label: "Track your order" },
+              { href: "/cart", label: "Your cart" },
+              { href: "/wishlist", label: "Wishlist" },
+              { href: "/erp/login", label: "Staff login" },
+            ]}
+          />
+          <div>
+            <p className="text-butter/80">Every piece BIS hallmarked, every diamond certified, every price broken down.</p>
+            <p className="mt-4 text-butter/45">Boutiques in Bandra, Mumbai and Pune · open daily, 11am – 9pm.</p>
           </div>
         </div>
+        <p
+          aria-hidden
+          className="pointer-events-none -mb-[0.32em] text-center font-display text-[clamp(6rem,26vw,24rem)] leading-none text-butter/[0.06] italic select-none"
+        >
+          Aurum
+        </p>
       </footer>
     </div>
   );
 }
 
-function Count({ n }: { n: number }) {
+function FooterCol({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
-    <span className="absolute -top-1.5 -right-2 grid size-4 place-items-center rounded-full bg-olive-deep text-[9px] font-semibold text-butter">
-      {n}
-    </span>
+    <div>
+      <p className="text-[11px] font-semibold tracking-[0.14em] text-butter uppercase">{title}</p>
+      <ul className="mt-4 space-y-2">
+        {links.map((l) => (
+          <li key={l.href + l.label}>
+            <Link href={l.href} className="nav-link transition-colors hover:text-butter">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

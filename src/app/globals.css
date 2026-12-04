@@ -4,21 +4,21 @@
   --font-sans: var(--font-inter);
   --font-serif: var(--font-cormorant);
 
-  --font-display: var(--font-italiana);
+  --font-display: var(--font-display-face);
 
-  /* Olive catalog palette: khaki canvas, butter panels, deep olive ink */
-  --color-ivory: #ebe8d6;
-  --color-cream: #f4f1de;
-  --color-butter: #f4f1de;
-  --color-olive: #8b8a6c;
-  --color-olive-deep: #3e3c23;
-  --color-ink: #2b2a1c;
-  --color-muted: #6f6c55;
-  --color-line: #d3cfb6;
-  --color-taupe: #8b8a6c;
-  --color-stoneware: #cfcbb1;
-  --color-watermark: #dedac3;
-  --color-rail: #e2dfc9;
+  /* Atelier palette: warm paper canvas, soft stone cards, caramel and near-black panels */
+  --color-ivory: #eeebe6;
+  --color-cream: #e6e2db;
+  --color-butter: #f6f4f0;
+  --color-olive: #6f5233;
+  --color-olive-deep: #121110;
+  --color-ink: #1b1a17;
+  --color-muted: #6d6860;
+  --color-line: #d9d4cb;
+  --color-taupe: #9a8f80;
+  --color-stoneware: #d3cdc3;
+  --color-watermark: #e2ded7;
+  --color-rail: #e6e2db;
   --color-sage: #5f6b45;
   --color-terracotta: #a65d47;
 
@@ -29,18 +29,18 @@
   --color-gold-600: #9a7b45;
   --color-gold-700: #7a6034;
 
-  /* Warm the neutral scale used throughout the UI */
-  --color-stone-50: #f4f1de;
-  --color-stone-100: #ebe8d6;
-  --color-stone-200: #dedac3;
-  --color-stone-300: #d3cfb6;
-  --color-stone-400: #aeaa8e;
-  --color-stone-500: #8b8a6c;
-  --color-stone-600: #6f6c55;
-  --color-stone-700: #4e4c36;
-  --color-stone-800: #3e3c23;
-  --color-stone-900: #2b2a1c;
-  --color-stone-950: #1d1c12;
+  /* Warm neutral scale used throughout the UI */
+  --color-stone-50: #f6f4f0;
+  --color-stone-100: #eeebe6;
+  --color-stone-200: #e2ded7;
+  --color-stone-300: #d9d4cb;
+  --color-stone-400: #aaa398;
+  --color-stone-500: #8a8378;
+  --color-stone-600: #6d6860;
+  --color-stone-700: #4c4842;
+  --color-stone-800: #2e2b27;
+  --color-stone-900: #1b1a17;
+  --color-stone-950: #121110;
 
   /* Semantic accents: sage (good), burnished gold (pending), terracotta (alert) */
   --color-emerald-50: #eef2ef;
@@ -625,3 +625,45 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   ::view-transition-old(.page-out), ::view-transition-new(.page-in) { animation: none !important; }
 }
 .group:hover .nav-link::after { transform: scaleX(1); transform-origin: left; }
+
+/* ═════════ Atelier storefront ═════════ */
+@keyframes hero-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes orbit-spin { to { rotate: 360deg; } }
+@keyframes orbit-in { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+@keyframes chain-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes label-swap { from { opacity: 0; translate: -50% 6px; } to { opacity: 1; translate: -50% 0; } }
+@keyframes scroll-dot { 0% { opacity: 0; top: 3px; } 40% { opacity: 1; } 100% { opacity: 0; top: 9px; } }
+
+.scroll-cue::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px; height: 3px; margin-left: -1px; border-radius: 1px; background: currentColor; }
+.chain-draw path { stroke-dasharray: 1; }
+.label-swap { translate: -50% 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise > span { animation: hero-rise 1s var(--ease-expo, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+  .hero-rise > span:nth-child(2) { animation-delay: 120ms; }
+  .hero-rise > span:nth-child(3) { animation-delay: 240ms; }
+  .orbit-ring { animation: orbit-spin 90s linear infinite; }
+  .orbit-ring .orbit-counter { animation: orbit-spin 90s linear infinite reverse; }
+  .orbit-ring:hover, .orbit-ring:hover .orbit-counter { animation-play-state: paused; }
+  .orbit-item { animation: orbit-in 900ms var(--ease-expo, cubic-bezier(0.16, 1, 0.3, 1)) both; animation-delay: calc(200ms + var(--i) * 70ms); }
+  .label-swap { animation: label-swap 500ms ease-out both; }
+  .swap-in { animation: hero-rise 600ms ease-out both; }
+  .chain-draw path { animation: chain-draw 1.4s ease-out 150ms both; }
+  .scroll-cue::after { animation: scroll-dot 1.6s ease-in-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    /* Reveal: the photo starts as an inset rounded card and opens to full bleed */
+    @media (min-width: 768px) {
+      .reveal-pin { view-timeline: --reveal block; }
+      @keyframes reveal-open { from { clip-path: inset(9% 7% 9% 7% round 18px); } to { clip-path: inset(0 0 0 0 round 0); } }
+      @keyframes reveal-zoom { from { scale: 1.18; } to { scale: 1; } }
+      @keyframes reveal-copy { from { opacity: 0; translate: 0 40px; } to { opacity: 1; translate: 0 0; } }
+      .reveal-frame { animation: reveal-open linear both; animation-timeline: --reveal; animation-range: contain 0% contain 55%; }
+      .reveal-img { animation: reveal-zoom linear both; animation-timeline: --reveal; animation-range: contain 0% contain 70%; }
+      .reveal-copy { animation: reveal-copy linear both; animation-timeline: --reveal; animation-range: contain 20% contain 55%; }
+    }
+    /* Generic section rise */
+    @keyframes rise-in { from { opacity: 0; translate: 0 48px; } to { opacity: 1; translate: 0 0; } }
+    .rise-in { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}

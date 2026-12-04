@@ -56,7 +56,7 @@ export default async function ProductPage(props: PageProps<"/shop/[slug]">) {
 
         <div className="animate-fade-up" style={{ ["--d" as string]: "120ms" }}>
           {p.collection && <p className="text-xs tracking-[0.25em] text-gold-700 uppercase">{p.collection.name}</p>}
-          <h1 className="mt-1 font-serif text-4xl font-semibold"><SplitWords text={p.name} delay={150} /></h1>
+          <h1 className="mt-1 font-display text-5xl leading-none"><SplitWords text={p.name} delay={150} /></h1>
           <p className="mt-1 text-sm text-muted">
             {label(p.metalType)} {p.purity} · Product code {p.code}
           </p>
@@ -135,7 +135,7 @@ export default async function ProductPage(props: PageProps<"/shop/[slug]">) {
 
       {related.length > 0 && (
         <section className="mt-16">
-          <h2 className="mb-6 font-serif text-2xl font-semibold">You may also like</h2>
+          <h2 className="mb-6 font-display text-4xl"><em className="italic">Y</em>ou may also like.</h2>
           <div className="cascade grid grid-cols-2 gap-6 md:grid-cols-4">{related.map((r, i) => <ProductCard key={r.slug} p={r} index={i} />)}</div>
         </section>
       )}

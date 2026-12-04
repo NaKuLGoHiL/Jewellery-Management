@@ -5,7 +5,7 @@ import type { MetalType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { catalog, type CatalogFilters } from "@/lib/catalog";
 import { ProductCard } from "@/components/product-card";
-import { OliveHero } from "@/components/olive-hero";
+import { Display } from "@/components/display";
 import { EDITORIAL, photo } from "@/lib/photos";
 
 export const metadata = { title: "Shop" };
@@ -94,17 +94,20 @@ export default async function ShopPage(props: PageProps<"/shop">) {
 
   return (
     <>
-      <OliveHero
-        size="md"
-        title={title}
-        image={EDITORIAL.tiles[3]}
-        left={
-          <p>
-            <Link href="/" transitionTypes={["nav-back"]} className="nav-link pointer-events-auto hover:text-white">Home</Link> <span className="mx-1">/</span> Catalog
+      <section className="mx-auto max-w-[1500px] px-5 pt-12 pb-6 md:px-8 md:pt-16">
+        <p className="text-[10px] font-medium tracking-[0.16em] text-muted uppercase">
+          <Link href="/" transitionTypes={["nav-back"]} className="nav-link hover:text-ink">Home</Link>
+          <span className="mx-2">/</span>Catalog
+        </p>
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
+          <h1 className="hero-rise font-display text-[clamp(3rem,6vw,5.4rem)] leading-[0.95] text-ink">
+            <Display text={`${title}.`} />
+          </h1>
+          <p className="max-w-xs text-right text-[13px] leading-relaxed text-muted">
+            {products.length} {products.length === 1 ? "piece" : "pieces"} · hallmarked gold &amp; certified diamonds, priced in the open.
           </p>
-        }
-        right={<p>{products.length} {products.length === 1 ? "piece" : "pieces"} · hallmarked gold &amp; certified diamonds</p>}
-      />
+        </div>
+      </section>
 
       <div className="mx-auto max-w-[1500px] px-5 pb-20 md:px-8">
         {/* Filter bar */}
@@ -184,8 +187,8 @@ export default async function ShopPage(props: PageProps<"/shop">) {
         )}
 
         {products.length === 0 ? (
-          <div className="bg-butter px-6 py-20 text-center">
-            <p className="font-display text-3xl uppercase">Nothing matches these filters</p>
+          <div className="rounded-xl bg-butter px-6 py-20 text-center">
+            <p className="font-display text-3xl"><em className="italic">N</em>othing matches these filters.</p>
             <Link href="/shop" className="btn-outline mt-6">View all jewellery</Link>
           </div>
         ) : (
@@ -194,7 +197,7 @@ export default async function ShopPage(props: PageProps<"/shop">) {
               c.kind === "product" ? (
                 <ProductCard key={c.p.slug} p={c.p} />
               ) : (
-                <div key={c.id} className={`tile-reveal relative overflow-clip bg-olive ${c.big ? "col-span-2 md:row-span-2" : "col-span-2"}`}>
+                <div key={c.id} className={`tile-reveal relative overflow-clip rounded-xl bg-cream ${c.big ? "col-span-2 md:row-span-2" : "col-span-2"}`}>
                   <img
                     src={photo(c.id, 1200, 1300)}
                     alt="Model wearing Aurum gold jewellery"
@@ -228,15 +231,15 @@ function Dropdown({
   return (
     <details className="group relative">
       <summary
-        className={`flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm px-3 text-[12px] transition-colors select-none [&::-webkit-details-marker]:hidden ${
-          plain ? "text-ink" : active ? "bg-olive-deep text-butter" : "bg-olive text-butter hover:bg-olive-deep"
+        className={`flex h-8 cursor-pointer list-none items-center gap-2 rounded-full px-3.5 text-[11px] font-medium tracking-[0.08em] uppercase transition-colors select-none [&::-webkit-details-marker]:hidden ${
+          plain ? "text-ink" : active ? "bg-olive-deep text-butter" : "border border-ink/20 text-ink hover:border-ink"
         }`}
       >
         {label}
         <ChevronDown size={13} className="transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div
-        className={`dropdown-panel absolute top-full z-20 mt-1 min-w-48 overflow-hidden border border-line bg-butter py-1 shadow-lg ${
+        className={`dropdown-panel absolute top-full z-20 mt-2 min-w-48 overflow-hidden rounded-xl border border-line bg-butter py-1 shadow-lg ${
           align === "right" ? "right-0" : "left-0"
         }`}
       >
