@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { n } from "@/lib/erp";
 import { dateTime } from "@/lib/format";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Badge, KV, PageHeader, Section } from "@/components/ui";
+import { Badge, KV, PageHeader, Section, Stepper } from "@/components/ui";
 import { inwardStep } from "../../ops-actions";
 
 const STAGES = ["QC", "HALLMARKING", "CERTIFICATION", "TAGGING", "COMPLETED"];
@@ -17,13 +17,15 @@ export default async function InwardPage({ params }: PageProps<"/erp/inward/[id]
   if (!inw) notFound();
   const [supplier, locations] = await Promise.all([inw.supplierId ? db.account.findUnique({ where: { id: inw.supplierId } }) : null, db.location.findMany({ where: { active: true } })]);
   const passed = inw.items.filter((i) => i.qcStatus === "PASS");
-  const stageIdx = STAGES.indexOf(inw.stage);
   return (
     <div className="space-y-6">
       <PageHeader title={`Inward ${inw.inwardNo}`} subtitle={`${inw.source.replace("_", " ").toLowerCase()} · ${inw.items.length} pc · ${inw.location.name}`} back={{ href: "/erp/inward", label: "HO inward" }} actions={<Badge value={inw.stage} />} />
-      <ol className="flex flex-wrap gap-2 text-xs">
-        {STAGES.map((s, i) => <li key={s} className={`rounded-full px-3 py-1 ${i < stageIdx ? "bg-emerald-50 text-emerald-700" : i === stageIdx ? "bg-gold-100 font-semibold text-gold-800" : "bg-stone-100 text-stone-500"}`}>{i + 1}. {s.toLowerCase()}</li>)}
-      </ol>
+      <div className="card p-6">
+        <Stepper
+          current={inw.stage === "COMPLETED" ? "DONE" : inw.stage}
+          steps={STAGES.map((s) => ({ key: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))}
+        />
+      </div>
       <Section title="Details"><KV items={[["Source", inw.source], ["Supplier / karigar", supplier?.name], ["Job card", inw.jobCard ? <Link className="text-gold-700 underline" href={`/erp/job-cards/${inw.jobCard.id}`}>{inw.jobCard.jobNo}</Link> : "—"], ["Created", `${dateTime(inw.createdAt)} by ${inw.createdBy}`], ["Notes", inw.notes]]} /></Section>
 
       {inw.stage === "QC" && (

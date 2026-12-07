@@ -71,7 +71,7 @@ export function DataTable<T>({
   const alignClass = { left: "text-left", right: "text-right", center: "text-center" };
 
   return (
-    <div className="card overflow-x-auto">
+    <div className="card overflow-x-auto p-2">
       <table className="tbl">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
@@ -91,7 +91,7 @@ export function DataTable<T>({
                 let content = c.cell ? c.cell(row) : render(c.format, raw);
                 if (i === 0 && rowHref) {
                   content = (
-                    <Link href={rowHref(row)} className="font-medium text-gold-700 hover:underline">
+                    <Link href={rowHref(row)} className="font-semibold text-[var(--erp-primary)] hover:underline">
                       {content}
                     </Link>
                   );

@@ -27,10 +27,10 @@ export default async function SalesOrders({ searchParams }: PageProps<"/erp/sale
         <Stat label="Confirmed" value={c("CONFIRMED")} /><Stat label="In production" value={c("IN_PRODUCTION")} /><Stat label="Ready to deliver" value={c("READY")} /><Stat label="Advances held" value={money(advance)} />
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/erp/sales-orders" className={`btn-sm rounded-full ${!tab ? "btn-primary" : "btn-outline"}`}>All</Link>
-        {TABS.map((t) => <Link key={t} href={`?tab=${t}`} className={`btn-sm rounded-full ${tab === t ? "btn-primary" : "btn-outline"}`}>{t === "HNI" ? "HNI" : t.toLowerCase()}</Link>)}
+        <Link href="/erp/sales-orders" className={`seg ${!tab ? "seg-on" : ""}`}>All</Link>
+        {TABS.map((t) => <Link key={t} href={`?tab=${t}`} className={`seg ${tab === t ? "seg-on" : ""}`}>{t === "HNI" ? "HNI" : t.toLowerCase()}</Link>)}
         <span className="mx-2 text-stone-300">|</span>
-        {["CONFIRMED", "IN_PRODUCTION", "READY", "DELIVERED", "CANCELLED"].map((s) => <Link key={s} href={`?${tab ? `tab=${tab}&` : ""}status=${s}`} className={`btn-sm rounded-full ${status === s ? "btn-gold" : "btn-outline"}`}>{s.replace("_", " ").toLowerCase()}</Link>)}
+        {["CONFIRMED", "IN_PRODUCTION", "READY", "DELIVERED", "CANCELLED"].map((s) => <Link key={s} href={`?${tab ? `tab=${tab}&` : ""}status=${s}`} className={`seg ${status === s ? "seg-on" : ""}`}>{s.replace("_", " ").toLowerCase()}</Link>)}
       </div>
       {tab !== "ONLINE" && (
         <div className="card overflow-x-auto">

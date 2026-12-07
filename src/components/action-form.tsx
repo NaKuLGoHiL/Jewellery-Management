@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 
 export type ActionState = { error?: string; ok?: string } | undefined;
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
+type Stamped = (ActionState & { at?: number }) | undefined;
 
 export function Submit({
   children,
@@ -43,19 +44,32 @@ export function ActionForm({
   children: React.ReactNode;
   className?: string;
 }) {
-  const [state, formAction] = useActionState(action, undefined);
+  // Stamp each result so a repeated message still re-shows its toast.
+  const [state, formAction] = useActionState(async (prev: Stamped, fd: FormData): Promise<Stamped> => {
+    const r = await action(prev, fd);
+    return r ? { ...r, at: Date.now() } : r;
+  }, undefined);
   return (
     <form action={formAction} className={className}>
       {children}
       {state?.error && (
-        <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="form-msg mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.error}
         </p>
       )}
       {state?.ok && (
-        <p role="status" className="mt-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <p role="status" className="form-msg mt-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           {state.ok}
         </p>
+      )}
+      {/* ERP only: the same message as a toast (the inline one stays for screen readers) */}
+      {(state?.error || state?.ok) && (
+        <div key={state.at} aria-hidden className="erp-toast-box">
+          <span className={`grid size-8 shrink-0 place-items-center rounded-full ${state.error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"}`}>
+            {state.error ? "!" : "✓"}
+          </span>
+          <span>{state.error ?? state.ok}</span>
+        </div>
       )}
     </form>
   );

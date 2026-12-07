@@ -17,11 +17,11 @@ export default async function Leads() {
       <PageHeader title="Leads" subtitle="Walk-ins, website enquiries, referrals and exhibitions; WON converts to a customer account." back={{ href: "/erp/crm", label: "CRM" }} />
       <div className="grid gap-3 lg:grid-cols-5">
         {STAGES.map((s) => (
-          <div key={s} className="card min-h-40 p-3">
+          <div key={s} className="min-h-40 rounded-3xl bg-[var(--erp-subtle)] p-3">
             <div className="mb-2 flex items-center justify-between"><Badge value={s} /><span className="text-xs text-muted">{leads.filter((l) => l.status === s).length}</span></div>
             <div className="space-y-2">
               {leads.filter((l) => l.status === s).map((l) => (
-                <div key={l.id} className="rounded-lg border border-line bg-white p-2 text-xs">
+                <div key={l.id} className="space-y-0.5 rounded-2xl border border-line bg-white p-3 text-xs shadow-[var(--erp-shadow)]">
                   <div className="font-semibold">{l.name}</div>
                   <div className="text-muted">{[l.phone, l.source.toLowerCase().replace("_", " "), l.interest].filter(Boolean).join(" · ")}</div>
                   {l.budget && <div>Budget {money(l.budget)}</div>}

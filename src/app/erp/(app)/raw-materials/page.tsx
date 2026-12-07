@@ -24,8 +24,8 @@ export default async function RawMaterials({ searchParams }: PageProps<"/erp/raw
       <PageHeader title="Raw material" subtitle={`Gold, silver, platinum, diamonds, gemstones, findings and packaging · stock value ${money(value)}`}
         actions={<><Link href="/erp/purchase-requests" className="btn-outline">Purchase requests</Link><Link href="/erp/purchase-orders" className="btn-primary">Purchase orders</Link></>} />
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/erp/raw-materials" className={`btn-sm rounded-full ${!type ? "btn-primary" : "btn-outline"}`}>All</Link>
-        {TYPES.map((t) => <Link key={t} href={`?type=${t}`} className={`btn-sm rounded-full ${type === t ? "btn-primary" : "btn-outline"}`}>{t.toLowerCase()}</Link>)}
+        <Link href="/erp/raw-materials" className={`seg ${!type ? "seg-on" : ""}`}>All</Link>
+        {TYPES.map((t) => <Link key={t} href={`?type=${t}`} className={`seg ${type === t ? "seg-on" : ""}`}>{t.toLowerCase()}</Link>)}
       </div>
       <div className="card overflow-x-auto">
         <table className="tbl text-sm">

@@ -49,15 +49,15 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
   const groups = [...new Set(items.map((i) => i.group))];
 
   return (
-    <nav className="space-y-1">
+    <nav aria-label="ERP" className="space-y-1">
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g);
         const open = list.some((i) => i.href === active) || g === "Overview";
         return (
           <details key={g} open={open || undefined} className="group/g">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 pt-3 pb-1 text-[10px] font-semibold tracking-[0.18em] text-muted uppercase hover:text-ink">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 pt-4 pb-1.5 text-[12px] font-semibold tracking-[0.06em] text-stone-400 uppercase hover:text-ink">
               {g}
-              <span className="transition-transform group-open/g:rotate-90">›</span>
+              <span aria-hidden className="text-[14px] transition-transform group-open/g:rotate-90">›</span>
             </summary>
             <ul className="space-y-0.5">
               {list.map((i) => {
@@ -69,11 +69,13 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
                       href={i.href}
                       onClick={onNavigate}
                       aria-current={on ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-sm px-3 py-1.5 text-[13px] transition-colors ${
-                        on ? "bg-ivory font-medium text-ink shadow-[inset_2px_0_0_var(--color-ink)]" : "text-stone-700 hover:bg-ivory/60 hover:text-ink"
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${
+                        on
+                          ? "bg-[var(--erp-primary-soft)] font-semibold text-[var(--erp-primary)]"
+                          : "text-stone-700 hover:bg-stone-50 hover:text-ink"
                       }`}
                     >
-                      <Icon size={16} strokeWidth={1.5} className={on ? "text-gold-600" : "text-muted"} aria-hidden />
+                      <Icon size={19} strokeWidth={1.6} className={on ? "text-[var(--erp-primary)]" : "text-stone-500"} aria-hidden />
                       {i.label}
                     </Link>
                   </li>

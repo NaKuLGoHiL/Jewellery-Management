@@ -41,12 +41,12 @@ export function FilterBar({
     (search && typeof params[searchParam] === "string" && params[searchParam]);
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className="mb-5 flex flex-wrap items-center gap-2">
       {groups.map((g) => {
         const current = typeof params[g.param] === "string" ? (params[g.param] as string) : "";
         const opts: FilterOption[] = [{ value: "", label: g.allLabel ?? "All" }, ...g.options];
         return (
-          <div key={g.param} role="group" className="inline-flex max-w-full overflow-x-auto rounded-lg border border-stone-200 bg-stone-100/70 p-0.5">
+          <div key={g.param} role="group" className="inline-flex max-w-full gap-1.5 overflow-x-auto">
             {opts.map((o) => {
               const on = o.value === current;
               return (
@@ -54,13 +54,15 @@ export function FilterBar({
                   key={o.value || "all"}
                   href={hrefWith(base, params, { [g.param]: o.value || undefined })}
                   aria-current={on ? "page" : undefined}
-                  className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                    on ? "bg-white text-stone-900 shadow-xs ring-1 ring-stone-200" : "text-stone-500 hover:text-stone-900"
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
+                    on
+                      ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary)]"
+                      : "border border-[var(--erp-line)] bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900"
                   }`}
                 >
                   {o.label}
                   {o.count !== undefined && (
-                    <span className={`tabular-nums ${on ? "text-stone-500" : "text-stone-400"}`}>{o.count}</span>
+                    <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? "bg-white/70" : "bg-stone-100 text-stone-500"}`}>{o.count}</span>
                   )}
                 </Link>
               );
@@ -90,7 +92,7 @@ export function FilterBar({
       {children}
 
       {active && (
-        <Link href={base} className="btn btn-sm text-stone-500 hover:bg-stone-100 hover:text-stone-900">
+        <Link href={base} className="btn btn-sm text-stone-500 hover:bg-white hover:text-stone-900">
           <X size={14} aria-hidden /> Reset
         </Link>
       )}

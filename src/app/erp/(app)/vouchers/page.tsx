@@ -37,9 +37,9 @@ export default async function Vouchers({ searchParams }: PageProps<"/erp/voucher
         actions={canCreate && <Link href={`/erp/vouchers/new?type=${type ?? "SALE"}`} className="btn-primary">New {type ? VOUCHER_LABEL[type] : "voucher"}</Link>}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
-        <Link href="/erp/vouchers" className={`btn-sm rounded-full ${!type ? "btn-primary" : "btn-outline"}`}>All</Link>
+        <Link href="/erp/vouchers" className={`seg ${!type ? "seg-on" : ""}`}>All</Link>
         {(Object.keys(VOUCHER_LABEL) as VoucherType[]).map((t) => (
-          <Link key={t} href={`/erp/vouchers?type=${t}`} className={`btn-sm rounded-full ${type === t ? "btn-primary" : "btn-outline"}`}>{VOUCHER_LABEL[t]}</Link>
+          <Link key={t} href={`/erp/vouchers?type=${t}`} className={`seg ${type === t ? "seg-on" : ""}`}>{VOUCHER_LABEL[t]}</Link>
         ))}
       </div>
       <form className="mb-4 flex flex-wrap items-end gap-2">

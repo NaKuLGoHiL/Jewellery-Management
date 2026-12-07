@@ -25,8 +25,8 @@ export default async function Repairs({ searchParams }: PageProps<"/erp/repairs"
       <PageHeader title="Repairs" subtitle="Intake with weight & photo → karigar → ready (weight out) → delivered & billed (SAC 9987, 18% GST)." />
       <div className="grid gap-4 sm:grid-cols-4"><Stat label="Received" value={cnt("RECEIVED")} /><Stat label="With karigar" value={cnt("SENT_TO_KARIGAR")} /><Stat label="Ready for pickup" value={cnt("READY")} /><Stat label="Overdue" value={overdue} /></div>
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/erp/repairs" className={`btn-sm rounded-full ${!status ? "btn-primary" : "btn-outline"}`}>Open</Link>
-        {["RECEIVED", "SENT_TO_KARIGAR", "READY", "DELIVERED", "CANCELLED"].map((s) => <Link key={s} href={`?status=${s}`} className={`btn-sm rounded-full ${status === s ? "btn-primary" : "btn-outline"}`}>{s.replaceAll("_", " ").toLowerCase()}</Link>)}
+        <Link href="/erp/repairs" className={`seg ${!status ? "seg-on" : ""}`}>Open</Link>
+        {["RECEIVED", "SENT_TO_KARIGAR", "READY", "DELIVERED", "CANCELLED"].map((s) => <Link key={s} href={`?status=${s}`} className={`seg ${status === s ? "seg-on" : ""}`}>{s.replaceAll("_", " ").toLowerCase()}</Link>)}
       </div>
       <div className="card overflow-x-auto">
         <table className="tbl text-sm"><thead><tr><th>Repair</th><th>Date</th><th>Customer</th><th>Item / work</th><th className="text-right">Wt in</th><th className="text-right">Wt out</th><th className="text-right">Estimate</th><th>Promised</th><th>Karigar</th><th>Status</th></tr></thead>

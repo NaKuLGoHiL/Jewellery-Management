@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { n } from "@/lib/erp";
 import { ActionForm, Submit } from "@/components/action-form";
-import { Badge, PageHeader } from "@/components/ui";
+import { Badge, PageHeader, Stepper } from "@/components/ui";
 import { advanceDesignStage, saveDesignSheet } from "../../../design-actions";
 
 const SETTINGS = ["Prong", "Bezel", "Pave", "Micro pave", "Channel", "Invisible", "Flush", "Bar", "Tension", "Cluster", "Halo", "Polki/Kundan"];
@@ -23,7 +23,12 @@ export default async function DesignSheet({ params }: PageProps<"/erp/designs/[i
     <div className="space-y-5">
       <PageHeader title="Product design information sheet" subtitle={<span className="font-mono">{d.designCode} · {d.name}</span>} back={{ href: `/erp/designs/${d.id}`, label: d.designCode }}
         actions={<><Badge value={d.stage} />{d.stage !== "APPROVED" && <form action={advanceDesignStage}><input type="hidden" name="id" value={d.id} /><button className="btn-gold btn-sm">Move to {STAGES[si + 1]?.replace("_", " ").toLowerCase()}</button></form>}<Link href={`/erp/designs/${d.id}/sheet/print`} className="btn-outline btn-sm">Print sheet</Link></>} />
-      <ol className="flex flex-wrap gap-2 text-xs">{STAGES.map((s, i) => <li key={s} className={`rounded-full px-3 py-1 ${i < si ? "bg-emerald-50 text-emerald-700" : i === si ? "bg-gold-100 font-semibold text-gold-800" : "bg-stone-100 text-stone-500"}`}>{s.replace("_", " ").toLowerCase()}</li>)}</ol>
+      <div className="card mb-6 p-6">
+        <Stepper
+          current={d.stage === "APPROVED" ? "DONE" : d.stage}
+          steps={STAGES.map((s) => ({ key: s, label: s === "RPT" ? "RPT" : s.replace("_", " ").charAt(0) + s.replace("_", " ").slice(1).toLowerCase() }))}
+        />
+      </div>
       <ActionForm action={saveDesignSheet} className="space-y-5">
         <input type="hidden" name="id" value={d.id} />
         <fieldset className="card grid gap-3 p-5 sm:grid-cols-4">

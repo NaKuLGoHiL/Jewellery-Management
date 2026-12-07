@@ -17,8 +17,8 @@ export default async function JobCards({ searchParams }: PageProps<"/erp/job-car
     <div className="space-y-6">
       <PageHeader title="Vendor job work" subtitle="Job cards issued to karigars: metal & stone issue, finished goods receipt, loss and labour." actions={<Link href="/erp/job-cards/new" className="btn-primary">New job card</Link>} />
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/erp/job-cards" className={`btn-sm rounded-full ${!status ? "btn-primary" : "btn-outline"}`}>All</Link>
-        {STATUSES.map((s) => <Link key={s} href={`?status=${s}`} className={`btn-sm rounded-full ${status === s ? "btn-primary" : "btn-outline"}`}>{s.replace("_", " ").toLowerCase()}</Link>)}
+        <Link href="/erp/job-cards" className={`seg ${!status ? "seg-on" : ""}`}>All</Link>
+        {STATUSES.map((s) => <Link key={s} href={`?status=${s}`} className={`seg ${status === s ? "seg-on" : ""}`}>{s.replace("_", " ").toLowerCase()}</Link>)}
       </div>
       <div className="card overflow-x-auto">
         <table className="tbl text-sm">
