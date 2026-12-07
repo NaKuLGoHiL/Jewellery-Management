@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { MakingChargeType, MetalType, ProductStatus, StoneType } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -64,6 +64,7 @@ export async function createProduct(_: ActionState, fd: FormData): Promise<Actio
     });
   });
   await audit(me.id, "product.create", "Product", product.id, { code: product.code });
+  revalidateErp(["products", "stock"]);
   redirect(`/erp/products/${product.id}`);
 }
 
@@ -86,7 +87,7 @@ export async function updateProduct(_: ActionState, fd: FormData): Promise<Actio
   if (!data.name) return { error: "Name is required." };
   await db.product.update({ where: { id }, data });
   await audit(me.id, "product.update", "Product", id, data);
-  revalidatePath(`/erp/products/${id}`);
+  revalidateErp(["products", "stock"]);
   return { ok: "Product saved." };
 }
 
@@ -102,7 +103,7 @@ export async function addVariant(_: ActionState, fd: FormData): Promise<ActionSt
   if (await db.productVariant.findUnique({ where: { sku } })) return { error: `SKU ${sku} already exists.` };
   const v = await db.productVariant.create({ data: { productId, sku, size, ...w } });
   await audit(me.id, "variant.create", "ProductVariant", v.id, { sku });
-  revalidatePath(`/erp/products/${productId}`);
+  revalidateErp(["products", "stock"]);
   return { ok: `SKU ${sku} added.` };
 }
 
@@ -131,7 +132,7 @@ export async function addStone(_: ActionState, fd: FormData): Promise<ActionStat
     },
   });
   await audit(me.id, "stone.create", "ProductVariant", variantId, { name, caratWeight });
-  revalidatePath(`/erp/products/${v.productId}`);
+  revalidateErp(["products", "stock"]);
   return { ok: "Stone added." };
 }
 
@@ -140,7 +141,7 @@ export async function removeStone(fd: FormData) {
   const id = str(fd, "id");
   const s = await db.stoneDetail.delete({ where: { id }, include: { variant: true } });
   await audit(me.id, "stone.delete", "ProductVariant", s.variantId, { id });
-  revalidatePath(`/erp/products/${s.variant.productId}`);
+  revalidateErp(["products", "stock"]);
 }
 
 export async function toggleVariant(fd: FormData) {
@@ -150,7 +151,7 @@ export async function toggleVariant(fd: FormData) {
   if (!v) return;
   await db.productVariant.update({ where: { id }, data: { active: !v.active } });
   await audit(me.id, v.active ? "variant.deactivate" : "variant.activate", "ProductVariant", id);
-  revalidatePath(`/erp/products/${v.productId}`);
+  revalidateErp(["products", "stock"]);
 }
 
 export async function uploadProductImage(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -167,7 +168,7 @@ export async function uploadProductImage(_: ActionState, fd: FormData): Promise<
   const count = await db.productImage.count({ where: { productId } });
   await db.productImage.create({ data: { productId, url: saved.url, alt: optStr(fd, "alt"), sortOrder: count } });
   await audit(me.id, "product.image", "Product", productId);
-  revalidatePath(`/erp/products/${productId}`);
+  revalidateErp(["products", "stock"]);
   return { ok: "Image uploaded." };
 }
 
@@ -175,7 +176,7 @@ export async function removeProductImage(fd: FormData) {
   const me = await requireStaff("products.create");
   const img = await db.productImage.delete({ where: { id: str(fd, "id") } });
   await audit(me.id, "product.image_remove", "Product", img.productId);
-  revalidatePath(`/erp/products/${img.productId}`);
+  revalidateErp(["products", "stock"]);
 }
 
 export async function addMetalRate(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -186,6 +187,6 @@ export async function addMetalRate(_: ActionState, fd: FormData): Promise<Action
   if (!METALS.includes(metalType) || !purity || ratePerGram <= 0) return { error: "Metal, purity and a positive rate are required." };
   await db.metalRate.create({ data: { metalType, purity, ratePerGram } });
   await audit(me.id, "metal_rate.update", "MetalRate", null, { metalType, purity, ratePerGram });
-  revalidatePath("/erp/metal-rates");
+  revalidateErp(["products", "stock"]);
   return { ok: `${metalType} ${purity} rate updated. All prices now use it.` };
 }

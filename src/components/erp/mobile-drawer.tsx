@@ -32,19 +32,19 @@ export function MobileDrawer({ children }: { children: React.ReactNode }) {
         onClick={() => setOpen(true)}
         aria-label="Open menu"
         aria-expanded={open}
-        className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--erp-line)] text-ink md:hidden"
+        className="grid size-9 shrink-0 place-items-center rounded-md border border-[var(--erp-line)] text-ink md:hidden"
       >
         <Menu size={18} aria-hidden />
       </button>
       {open && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-[rgb(30_26_22/0.45)]" />
-          <div className="erp-drawer absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col overflow-y-auto bg-[var(--erp-surface)] shadow-2xl">
+          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/30" />
+          <div className="erp-drawer absolute inset-y-0 left-0 flex w-[min(86vw,260px)] flex-col overflow-y-auto bg-[var(--erp-surface)] shadow-2xl">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close menu"
-              className="absolute top-5 right-4 z-10 grid size-9 place-items-center rounded-xl text-muted hover:bg-stone-100"
+              className="absolute top-3 right-2 z-10 grid size-9 place-items-center rounded-md text-muted hover:bg-stone-100"
             >
               <X size={18} aria-hidden />
             </button>

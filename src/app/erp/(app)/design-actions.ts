@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { DesignCommentType, DesignStatus } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -52,6 +52,7 @@ export async function createDesign(_: ActionState, fd: FormData): Promise<Action
     });
   });
   await audit(me.id, "design.create", "Design", design.id, { designCode: design.designCode });
+  revalidateErp(["designs"]);
   redirect(`/erp/designs/${design.id}`);
 }
 
@@ -87,7 +88,7 @@ export async function addRevision(_: ActionState, fd: FormData): Promise<ActionS
     }),
   ]);
   await audit(me.id, "design.revision", "Design", designId, { version });
-  revalidatePath(`/erp/designs/${designId}`);
+  revalidateErp(["designs"]);
   return { ok: `Revision v${version} uploaded.` };
 }
 
@@ -134,7 +135,7 @@ export async function designDecision(_: ActionState, fd: FormData): Promise<Acti
     }
   });
   await audit(me.id, `design.${str(fd, "op")}`, "Design", designId, { comment });
-  revalidatePath(`/erp/designs/${designId}`);
+  revalidateErp(["designs"]);
   return { ok: "Status updated." };
 }
 
@@ -144,7 +145,7 @@ export async function addDesignComment(_: ActionState, fd: FormData): Promise<Ac
   const body = str(fd, "body");
   if (!body) return { error: "Comment cannot be empty." };
   await db.designComment.create({ data: { designId, userId: me.id, body } });
-  revalidatePath(`/erp/designs/${designId}`);
+  revalidateErp(["designs"]);
   return { ok: "Comment added." };
 }
 
@@ -212,7 +213,7 @@ export async function saveDesignSheet(_: ActionState, fd: FormData): Promise<Act
     }),
   ]);
   await audit(me.id, "design.sheet", "Design", id);
-  revalidatePath(`/erp/designs/${id}`);
+  revalidateErp(["designs"]);
   return { ok: "Design sheet saved." };
 }
 
@@ -237,5 +238,5 @@ export async function advanceDesignStage(fd: FormData) {
     },
   });
   await audit(me.id, `design.stage.${next.toLowerCase()}`, "Design", id);
-  revalidatePath(`/erp/designs/${id}`);
+  revalidateErp(["designs"]);
 }

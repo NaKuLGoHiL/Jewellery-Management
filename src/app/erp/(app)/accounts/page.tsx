@@ -3,6 +3,8 @@ import type { AccountKind, Prisma } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { balances, drcr } from "@/lib/erp";
+import { Pager } from "@/components/erp/pager";
+import { pageArgs } from "@/lib/paging";
 import { Empty, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Accounts" };
@@ -15,9 +17,13 @@ export default async function Accounts({ searchParams }: PageProps<"/erp/account
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const where: Prisma.AccountWhereInput = {
     ...(kind && { kind }),
-    ...(q && { OR: [{ name: { contains: q, mode: "insensitive" } }, { mobile: { contains: q } }, { gstin: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }] }),
+    ...(q && { OR: [{ name: { contains: q, mode: "insensitive" } }, { mobile: { contains: q } }, { phone: { contains: q } }, { code: { contains: q, mode: "insensitive" } }, { gstin: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }] }),
   };
-  const accounts = await db.account.findMany({ where, include: { group: true }, orderBy: { name: "asc" }, take: 300 });
+  const pg = pageArgs(sp);
+  const [accounts, count] = await Promise.all([
+    db.account.findMany({ where, include: { group: { select: { name: true } } }, orderBy: { name: "asc" }, skip: pg.skip, take: pg.take }),
+    db.account.count({ where }),
+  ]);
   const bal = await balances(accounts.map((a) => a.id));
 
   return (
@@ -53,6 +59,7 @@ export default async function Accounts({ searchParams }: PageProps<"/erp/account
           </table>
         </div>
       )}
+      <Pager page={pg.page} size={pg.size} total={count} params={sp} />
     </div>
   );
 }

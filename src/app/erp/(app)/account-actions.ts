@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { AccountKind, AccountNature, CustomerSegment, Prisma } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
@@ -71,6 +71,7 @@ export async function createAccount(_: ActionState, fd: FormData): Promise<Actio
   if (await db.account.findUnique({ where: { name: str(fd, "name") } })) return { error: "An account with this name already exists." };
   const a = await db.account.create({ data: { name: str(fd, "name"), groupId: str(fd, "groupId"), ...accountData(fd) } });
   await audit(user.id, "account.create", "Account", a.id, { name: a.name });
+  revalidateErp(["accounts"]);
   redirect(`/erp/accounts/${a.id}`);
 }
 
@@ -86,7 +87,7 @@ export async function updateAccount(_: ActionState, fd: FormData): Promise<Actio
     data: { ...(existing.code ? {} : { name: str(fd, "name") }), groupId: str(fd, "groupId"), ...accountData(fd) },
   });
   await audit(user.id, "account.update", "Account", id);
-  revalidatePath(`/erp/accounts/${id}`);
+  revalidateErp(["accounts"]);
   return { ok: "Account saved." };
 }
 
@@ -99,7 +100,7 @@ export async function createGroup(_: ActionState, fd: FormData): Promise<ActionS
   const parent = parentId ? await db.accountGroup.findUnique({ where: { id: parentId } }) : null;
   await db.accountGroup.create({ data: { name, parentId, nature: (parent?.nature ?? str(fd, "nature")) as AccountNature } });
   await audit(user.id, "accountGroup.create", "AccountGroup", null, { name });
-  revalidatePath("/erp/account-groups");
+  revalidateErp(["accounts"]);
   return { ok: `Group ${name} added.` };
 }
 
@@ -109,5 +110,5 @@ export async function setCleared(fd: FormData) {
   const id = str(fd, "entryId");
   const on = str(fd, "clearedAt");
   await db.ledgerEntry.update({ where: { id }, data: { clearedAt: on ? new Date(on) : null } });
-  revalidatePath("/erp/reports/bank-reconciliation");
+  revalidateErp(["accounts"]);
 }

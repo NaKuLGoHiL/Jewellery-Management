@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { audit, num, str } from "@/lib/util";
@@ -20,7 +20,7 @@ export async function closeDay(_: ActionState, fd: FormData): Promise<ActionStat
     data: { locationId, date: d, openingCash: s.openingCash, cashIn: s.cashIn, cashOut: s.cashOut, closingCash: s.closingCash, countedCash: counted, salesTotal: s.byType.SALE ?? 0, closedBy: user.name },
   });
   await audit(user.id, "day.close", "DayClose", null, { locationId, day, counted, closing: s.closingCash });
-  revalidatePath("/erp/daily");
+  revalidateErp(["vouchers", "accounts"]);
   const diff = counted - s.closingCash;
   return { ok: `Day closed.${Math.abs(diff) > 0.5 ? ` Cash difference ₹${diff.toFixed(2)} recorded.` : " Cash tallies."}` };
 }

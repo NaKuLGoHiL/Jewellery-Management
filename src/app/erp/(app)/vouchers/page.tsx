@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { VOUCHER_LABEL, n } from "@/lib/erp";
 import { date, money } from "@/lib/format";
 import { Badge, Empty, PageHeader } from "@/components/ui";
+import { Pager } from "@/components/erp/pager";
+import { pageArgs } from "@/lib/paging";
 
 export const metadata = { title: "Vouchers" };
 
@@ -20,13 +22,24 @@ export default async function Vouchers({ searchParams }: PageProps<"/erp/voucher
     ...((from || to) && { date: { gte: from, lte: to } }),
     ...(q && { OR: [{ number: { contains: q, mode: "insensitive" } }, { account: { name: { contains: q, mode: "insensitive" } } }, { partyName: { contains: q, mode: "insensitive" } }, { billNo: { contains: q, mode: "insensitive" } }] }),
   };
-  const vouchers = await db.voucher.findMany({
-    where,
-    include: { account: true, location: true, _count: { select: { items: true } } },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: 200,
-  });
-  const total = vouchers.filter((v) => v.status === "POSTED").reduce((s, v) => s + n(v.total), 0);
+  const pg = pageArgs(sp);
+  const [vouchers, count, sum] = await Promise.all([
+    db.voucher.findMany({
+      where,
+      select: {
+        id: true, number: true, date: true, type: true, purpose: true, partyName: true, total: true, status: true,
+        account: { select: { name: true, code: true } },
+        location: { select: { name: true } },
+        _count: { select: { items: true } },
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      skip: pg.skip,
+      take: pg.take,
+    }),
+    db.voucher.count({ where }),
+    db.voucher.aggregate({ where: { ...where, status: "POSTED" }, _sum: { total: true } }),
+  ]);
+  const total = n(sum._sum.total ?? 0);
   const canCreate = user.permissions.has("vouchers.create");
 
   return (
@@ -69,10 +82,11 @@ export default async function Vouchers({ searchParams }: PageProps<"/erp/voucher
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr className="font-semibold"><td colSpan={6}>Total (posted, shown)</td><td className="text-right">{money(total)}</td><td /></tr></tfoot>
+            <tfoot><tr className="font-semibold"><td colSpan={6}>Total posted (all {count.toLocaleString("en-IN")} matching)</td><td className="text-right">{money(total)}</td><td /></tr></tfoot>
           </table>
         </div>
       )}
+      <Pager page={pg.page} size={pg.size} total={count} params={sp} />
     </div>
   );
 }

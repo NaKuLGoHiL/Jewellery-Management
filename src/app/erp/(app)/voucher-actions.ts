@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -27,9 +27,9 @@ export async function saveVoucher(input: VoucherInput): Promise<{ error?: string
     await audit(user.id, `voucher.${input.type.toLowerCase()}`, "Voucher", v.id, { number: v.number });
     if (input.salesOrderId && input.type === "SALE") {
       await db.salesOrder.update({ where: { id: input.salesOrderId }, data: { status: "DELIVERED" } });
-      revalidatePath(`/erp/sales-orders/${input.salesOrderId}`);
+      revalidateErp(["vouchers", "stock", "accounts"]);
     }
-    revalidatePath("/erp/vouchers");
+    revalidateErp(["vouchers", "stock", "accounts"]);
     return { id: v.id, number: v.number };
   } catch (e) {
     if (e instanceof ErpError || e instanceof StockError) return { error: e.message };
@@ -58,6 +58,6 @@ export async function cancelVoucherAction(_: ActionState, fd: FormData): Promise
     if (e instanceof ErpError || e instanceof StockError) return { error: e.message };
     throw e;
   }
-  revalidatePath(`/erp/vouchers/${id}`);
+  revalidateErp(["vouchers", "stock", "accounts"]);
   redirect(`/erp/vouchers/${id}`);
 }

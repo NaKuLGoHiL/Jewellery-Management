@@ -50,7 +50,7 @@ export function ActionForm({
     return r ? { ...r, at: Date.now() } : r;
   }, undefined);
   return (
-    <form action={formAction} className={className}>
+    <form action={formAction} className={className} data-entry="">
       {children}
       {state?.error && (
         <p role="alert" className="form-msg mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -65,7 +65,7 @@ export function ActionForm({
       {/* ERP only: the same message as a toast (the inline one stays for screen readers) */}
       {(state?.error || state?.ok) && (
         <div key={state.at} aria-hidden data-ok={state.error ? "false" : "true"} className="erp-toast-box">
-          <span className={`grid size-8 shrink-0 place-items-center rounded-full ${state.error ? "bg-[#c9705f]/20 text-[#e9a898]" : "bg-[var(--erp-champagne)]/20 text-[var(--erp-champagne)]"}`}>
+          <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${state.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
             {state.error ? "!" : "✓"}
           </span>
           <span>{state.error ?? state.ok}</span>

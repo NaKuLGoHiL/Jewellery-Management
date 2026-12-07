@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { EntityPicker } from "@/components/erp/autofill";
 import { createProduct } from "../../product-actions";
 
 export const metadata = { title: "New product" };
@@ -10,12 +11,12 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
   await requireStaff("products.create");
   const sp = await props.searchParams;
   const designId = typeof sp.designId === "string" ? sp.designId : "";
-  const [categories, collections, designs] = await Promise.all([
-    db.category.findMany({ orderBy: { name: "asc" } }),
-    db.collection.findMany({ orderBy: { name: "asc" } }),
-    db.design.findMany({ where: { status: "APPROVED" }, orderBy: { designCode: "asc" } }),
+  const [categories, collections, design] = await Promise.all([
+    db.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.collection.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    designId ? db.design.findUnique({ where: { id: designId } }) : null,
   ]);
-  const design = designs.find((d) => d.id === designId);
+  const designNet = design ? Number(design.cadGoldWt ?? 0) || Number(design.approxGoldWt ?? 0) : 0;
 
   return (
     <>
@@ -26,6 +27,10 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
       />
       <ActionForm action={createProduct} className="card max-w-3xl space-y-5 p-6">
         <fieldset className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="field-label">Start from an approved design (fills name, category, purity, weight)</label>
+            <EntityPicker name="designId" kind="design" autoFocus={!design} initial={design ? { id: design.id, label: `${design.designCode} · ${design.name}` } : null} placeholder="Design code, name or style no. Optional" />
+          </div>
           <div className="sm:col-span-2">
             <label className="field-label">Product name</label>
             <input name="name" className="input" defaultValue={design?.name} required />
@@ -44,13 +49,6 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="field-label">Design reference (approved designs only)</label>
-            <select name="designId" className="input" defaultValue={designId}>
-              <option value="">— none —</option>
-              {designs.map((d) => <option key={d.id} value={d.id}>{d.designCode} · {d.name}</option>)}
-            </select>
-          </div>
-          <div className="sm:col-span-2">
             <label className="field-label">Description</label>
             <textarea name="description" rows={3} className="input" defaultValue={design?.description ?? ""} />
           </div>
@@ -60,7 +58,7 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
           <legend className="mb-2 text-sm font-semibold">Metal & making charges</legend>
           <div>
             <label className="field-label">Metal</label>
-            <select name="metalType" className="input">
+            <select name="metalType" data-remember="product-metal" className="input">
               <option value="GOLD">Gold</option>
               <option value="SILVER">Silver</option>
               <option value="PLATINUM">Platinum</option>
@@ -68,14 +66,14 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
           </div>
           <div>
             <label className="field-label">Purity</label>
-            <input name="purity" list="purities" className="input" placeholder="22K" required />
+            <input name="purity" list="purities" className="input" placeholder="22K" defaultValue={design?.purity ?? undefined} required />
             <datalist id="purities">
               {["24K", "22K", "18K", "14K", "925", "950"].map((p) => <option key={p} value={p} />)}
             </datalist>
           </div>
           <div>
             <label className="field-label">Making charge</label>
-            <select name="makingChargeType" className="input">
+            <select name="makingChargeType" data-remember="product-mc-type" className="input">
               <option value="PER_GRAM">Per gram (₹)</option>
               <option value="PERCENT">% of metal value</option>
               <option value="FIXED">Fixed (₹)</option>
@@ -94,7 +92,7 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
           <legend className="mb-2 text-sm font-semibold">First SKU</legend>
           <div>
             <label className="field-label">Size (optional)</label>
-            <input name="size" className="input" placeholder="e.g. 12, 2.4, 18in" />
+            <input name="size" className="input" placeholder="e.g. 12, 2.4, 18in" defaultValue={design?.sizeSpec ?? undefined} />
           </div>
           <div>
             <label className="field-label">Gross weight (g)</label>
@@ -102,7 +100,7 @@ export default async function NewProductPage(props: PageProps<"/erp/products/new
           </div>
           <div>
             <label className="field-label">Net metal weight (g)</label>
-            <input name="netWeight" type="number" step="0.001" min="0" className="input" required />
+            <input name="netWeight" type="number" step="0.001" min="0" className="input" defaultValue={designNet ? designNet.toFixed(3) : undefined} required />
           </div>
         </fieldset>
         <Submit>Create product</Submit>

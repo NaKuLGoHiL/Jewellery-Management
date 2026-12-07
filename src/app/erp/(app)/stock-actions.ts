@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -42,7 +42,7 @@ export async function modifyTag(_: ActionState, fd: FormData): Promise<ActionSta
     db.stockMovement.create({ data: { itemId: item.id, type: "MODIFY", statusAfter: item.status, reference: "Tag modification", note: changes.join("; ").slice(0, 500), userId: user.id } }),
   ]);
   await audit(user.id, "tag.modify", "InventoryItem", item.id, { changes });
-  revalidatePath("/erp/tag-query");
+  revalidateErp(["stock"]);
   return { ok: `Updated: ${changes.length} field(s).` };
 }
 
@@ -53,6 +53,7 @@ export async function startAudit(_: ActionState, fd: FormData): Promise<ActionSt
   const locationId = str(fd, "locationId");
   if (await db.stockAudit.findFirst({ where: { locationId, status: "OPEN" } })) return { error: "An audit is already open for this site." };
   const a = await db.stockAudit.create({ data: { auditNo: await nextNumber("audit", "PS", 5), locationId, startedBy: user.name } });
+  revalidateErp(["stock"]);
   redirect(`/erp/stock-audit?id=${a.id}`);
 }
 
@@ -70,7 +71,7 @@ export async function scanAudit(_: ActionState, fd: FormData): Promise<ActionSta
     if (result === "FOUND") found++;
     await db.stockAuditScan.upsert({ where: { auditId_tagNumber: { auditId: a.id, tagNumber: it?.tagNumber ?? t } }, create: { auditId: a.id, tagNumber: it?.tagNumber ?? t, result }, update: { result } });
   }
-  revalidatePath("/erp/stock-audit");
+  revalidateErp(["stock"]);
   return { ok: `${tags.length} scanned · ${found} matched.` };
 }
 
@@ -89,7 +90,7 @@ export async function closeAudit(fd: FormData) {
   }
   await db.stockAudit.update({ where: { id: a.id }, data: { status: "CLOSED", closedAt: new Date() } });
   await audit(user.id, "stockaudit.close", "StockAudit", a.id);
-  revalidatePath("/erp/stock-audit");
+  revalidateErp(["stock"]);
 }
 
 export async function setReorderLevel(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -100,6 +101,6 @@ export async function setReorderLevel(_: ActionState, fd: FormData): Promise<Act
   const minPieces = Math.round(num(fd, "minPieces"));
   if (!categoryId || !locationId) return { error: "Choose category and site." };
   await db.reorderLevel.upsert({ where: { categoryId_locationId_purity: { categoryId, locationId, purity } }, create: { categoryId, locationId, purity, minPieces }, update: { minPieces } });
-  revalidatePath("/erp/reorder");
+  revalidateErp(["stock"]);
   return { ok: "Saved." };
 }

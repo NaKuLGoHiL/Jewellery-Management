@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import type { OrderStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
@@ -40,7 +40,7 @@ export async function advanceOrder(_: ActionState, fd: FormData): Promise<Action
     throw e;
   }
   await audit(me.id, `order.${to.toLowerCase()}`, "Order", id);
-  revalidatePath(`/erp/orders/${id}`);
+  revalidateErp(["orders", "stock"]);
   return { ok: `Order marked ${to.toLowerCase()}.` };
 }
 
@@ -67,6 +67,6 @@ export async function cancelOrder(_: ActionState, fd: FormData): Promise<ActionS
     await tx.orderEvent.create({ data: { orderId: id, status: "CANCELLED", note: reason } });
   });
   await audit(me.id, "order.cancel", "Order", id, { reason });
-  revalidatePath(`/erp/orders/${id}`);
+  revalidateErp(["orders", "stock"]);
   return { ok: "Order cancelled and stock released." };
 }

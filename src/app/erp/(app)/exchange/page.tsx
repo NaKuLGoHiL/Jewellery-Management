@@ -5,6 +5,8 @@ import { company, n } from "@/lib/erp";
 import { date, money } from "@/lib/format";
 import { currentRates } from "@/lib/pricing";
 import { ActionForm, Submit } from "@/components/action-form";
+import { EntityPicker, LookupInput } from "@/components/erp/autofill";
+import { BhavBanner } from "@/components/erp/bhav-banner";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { createExchange, markExchangeAdjusted, payExchange } from "../sales-actions";
 
@@ -13,11 +15,10 @@ export const metadata = { title: "Lifetime exchange" };
 export default async function ExchangePage({ searchParams }: PageProps<"/erp/exchange">) {
   const user = await requireStaff("exchange.manage");
   const sp = await searchParams;
-  const [list, customers, cashBank, locations, co, rates] = await Promise.all([
-    db.exchange.findMany({ include: { account: true, voucher: true }, orderBy: { createdAt: "desc" } }),
-    db.account.findMany({ where: { kind: "CUSTOMER", active: true }, orderBy: { name: "asc" } }),
-    db.account.findMany({ where: { kind: { in: ["CASH", "BANK"] } }, orderBy: { name: "asc" } }),
-    db.location.findMany({ where: { active: true, type: { not: "WAREHOUSE" } } }),
+  const [list, cashBank, locations, co, rates] = await Promise.all([
+    db.exchange.findMany({ include: { account: { select: { name: true } }, voucher: { select: { id: true, number: true } } }, orderBy: { createdAt: "desc" }, take: 50 }),
+    db.account.findMany({ where: { kind: { in: ["CASH", "BANK"] }, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.location.findMany({ where: { active: true, type: { not: "WAREHOUSE" } }, select: { id: true, name: true } }),
     company(),
     currentRates(),
   ]);
@@ -25,6 +26,7 @@ export default async function ExchangePage({ searchParams }: PageProps<"/erp/exc
   return (
     <div className="space-y-6">
       <PageHeader title="Lifetime exchange & buyback" subtitle="Own jewellery verified by tag; value = fine gold × today's 24K rate × policy %, plus diamonds × policy %. Customer is credited via journal (Dr Old gold / Cr customer)." />
+      <BhavBanner />
       <div className="grid gap-3 text-sm sm:grid-cols-3">
         <div className="card p-4"><b>Exchange (own)</b><br />Gold {n(co.exchangeGoldPct)}% · Diamond {n(co.exchangeDiamondPct)}%</div>
         <div className="card p-4"><b>Buyback (own)</b><br />Gold {n(co.buybackGoldPct)}% · Diamond {n(co.buybackDiamondPct)}%</div>
@@ -34,9 +36,9 @@ export default async function ExchangePage({ searchParams }: PageProps<"/erp/exc
       <Section title="Value an exchange">
         <ActionForm action={createExchange} className="grid gap-3 sm:grid-cols-4">
           <select name="kind" className="input"><option value="OWN_EXCHANGE">Own jewellery · exchange</option><option value="OWN_BUYBACK">Own jewellery · buyback (cash)</option><option value="OUTSIDE_GOLD">Outside gold / old gold</option></select>
-          <select name="accountId" className="input sm:col-span-2" required><option value="">Customer…</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.mobile ? ` · ${c.mobile}` : ""}</option>)}</select>
-          <select name="locationId" defaultValue={user.locationId ?? undefined} className="input">{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-          <input name="originalTag" placeholder="Original tag (own jewellery)" className="input font-mono uppercase" />
+          <LookupInput name="originalTag" kind="tag" uppercase autoFocus placeholder="Original tag (own jewellery): fills customer, weights" className="sm:col-span-2" />
+          <select name="locationId" data-remember="exchange-store" defaultValue={user.locationId ?? undefined} className="input">{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+          <EntityPicker name="accountId" kind="customer" quickCreate="CUSTOMER" required fill={false} placeholder="Customer: name or mobile" className="sm:col-span-2" />
           <input name="description" placeholder="Description" className="input" />
           <select name="purity" className="input">{["22K", "18K", "14K", "24K"].map((p) => <option key={p}>{p}</option>)}</select>
           <input name="touch" type="number" step="0.01" placeholder="Tested touch % (blank = std)" className="input" />

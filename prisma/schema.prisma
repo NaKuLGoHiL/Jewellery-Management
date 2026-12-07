@@ -309,6 +309,8 @@ model Product {
   images   ProductImage[]
   variants ProductVariant[]
   jobCards JobCard[]
+  @@index([status, name])
+  @@index([designId])
 }
 
 model ProductImage {
@@ -438,6 +440,7 @@ model InventoryItem {
 
   @@index([variantId, status])
   @@index([locationId, status])
+  @@index([status, receivedAt])
 }
 
 enum MovementType {
@@ -533,6 +536,8 @@ model Order {
   items    OrderItem[]
   payments Payment[]
   events   OrderEvent[]
+  @@index([paymentStatus, createdAt])
+  @@index([channel, status])
 }
 
 model OrderItem {
@@ -714,6 +719,10 @@ model Account {
   refunds        Refund[]
   reminders      Reminder[]
   leads          Lead[]
+  @@index([kind, active, name])
+  @@index([mobile])
+  @@index([phone])
+  @@index([gstin])
 }
 
 enum VoucherType {
@@ -803,6 +812,8 @@ model Voucher {
 
   @@index([type, date])
   @@index([accountId])
+  @@index([status, date])
+  @@index([salesOrderId])
 }
 
 model VoucherItem {
@@ -1008,6 +1019,8 @@ model PurchaseOrder {
   createdAt    DateTime            @default(now())
   items        PurchaseOrderItem[]
   grns         GoodsReceipt[]
+  @@index([status])
+  @@index([supplierId])
 }
 
 model PurchaseOrderItem {
@@ -1105,6 +1118,9 @@ model JobCard {
   materials      JobMaterial[]
   receipts       JobReceipt[]
   inwards        Inward[]
+  @@index([status, dueDate])
+  @@index([karigarId, purity])
+  @@index([salesOrderId])
 }
 
 model JobMaterial {
@@ -1221,6 +1237,8 @@ model SalesOrder {
   items        SalesOrderItem[]
   jobCards     JobCard[]
   vouchers     Voucher[]
+  @@index([status, deliveryDate])
+  @@index([accountId])
 }
 
 model SalesOrderItem {
@@ -1279,6 +1297,9 @@ model Repair {
   createdBy      String
   createdAt      DateTime     @default(now())
   deliveredAt    DateTime?
+  @@index([status, promisedDate])
+  @@index([accountId])
+  @@index([ourTag])
 }
 
 enum ExchangeKind {
@@ -1313,6 +1334,8 @@ model Exchange {
   voucher      Voucher?     @relation(fields: [voucherId], references: [id])
   createdBy    String
   createdAt    DateTime     @default(now())
+  @@index([originalTag])
+  @@index([accountId])
 }
 
 model Refund {
@@ -1330,6 +1353,8 @@ model Refund {
   decidedNote      String?
   paymentVoucherId String?
   createdAt        DateTime @default(now())
+  @@index([sourceRef])
+  @@index([accountId])
 }
 
 // ═════════════════════════ Inventory control ═════════════════════════
@@ -1384,6 +1409,8 @@ model Lead {
   nextFollowUp DateTime?
   notes        String?
   createdAt    DateTime  @default(now())
+  @@index([phone])
+  @@index([status])
 }
 
 model Reminder {

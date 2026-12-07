@@ -1,7 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { audit, optStr, str } from "@/lib/util";
@@ -22,7 +22,7 @@ export async function createUser(_: ActionState, fd: FormData): Promise<ActionSt
     data: { name, email, roleId, locationId, passwordHash: await bcrypt.hash(password, 10) },
   });
   await audit(me.id, "user.create", "User", user.id, { email, roleId });
-  revalidatePath("/erp/users");
+  revalidateErp(["admin"]);
   return { ok: `User ${name} created.` };
 }
 
@@ -35,7 +35,7 @@ export async function updateUser(_: ActionState, fd: FormData): Promise<ActionSt
   if (id === me.id && !active) return { error: "You cannot deactivate your own account." };
   await db.user.update({ where: { id }, data: { roleId, locationId, active } });
   await audit(me.id, "user.update", "User", id, { roleId, locationId, active });
-  revalidatePath("/erp/users");
+  revalidateErp(["admin"]);
   return { ok: "Saved." };
 }
 
@@ -56,7 +56,7 @@ export async function createRole(_: ActionState, fd: FormData): Promise<ActionSt
   if (await db.role.findUnique({ where: { name } })) return { error: "Role already exists." };
   const role = await db.role.create({ data: { name, description: optStr(fd, "description") } });
   await audit(me.id, "role.create", "Role", role.id, { name });
-  revalidatePath("/erp/roles");
+  revalidateErp(["admin"]);
   return { ok: `Role ${name} created.` };
 }
 
@@ -78,6 +78,6 @@ export async function saveRolePermissions(_: ActionState, fd: FormData): Promise
     db.rolePermission.createMany({ data: perms.map((p) => ({ roleId, permissionId: p.id })) }),
   ]);
   await audit(me.id, "role.permissions", "Role", roleId, { permissions: keys });
-  revalidatePath("/erp/roles");
+  revalidateErp(["admin"]);
   return { ok: `Permissions for ${role.name} saved.` };
 }

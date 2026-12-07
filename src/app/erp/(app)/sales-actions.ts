@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { ExchangeKind, SalesOrderType } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
@@ -107,6 +107,7 @@ export async function createSalesOrder(_: ActionState, fd: FormData): Promise<Ac
   } catch (e) {
     return fail(e);
   }
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   redirect(`/erp/sales-orders/${id}`);
 }
 
@@ -121,7 +122,7 @@ export async function addAdvance(_: ActionState, fd: FormData): Promise<ActionSt
   } catch (e) {
     return fail(e);
   }
-  revalidatePath(`/erp/sales-orders/${so.id}`);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: `Advance of ₹${amount} received.` };
 }
 
@@ -141,7 +142,7 @@ export async function allocateTag(_: ActionState, fd: FormData): Promise<ActionS
   });
   const all = await db.salesOrderItem.findMany({ where: { orderId: line.orderId } });
   if (all.every((i) => i.inventoryItemId) && line.order.status !== "DELIVERED") await db.salesOrder.update({ where: { id: line.orderId }, data: { status: "READY" } });
-  revalidatePath(`/erp/sales-orders/${line.orderId}`);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: `${tag} reserved for ${line.order.orderNo}.` };
 }
 
@@ -156,7 +157,7 @@ export async function setSalesOrderStatus(fd: FormData) {
     await db.inventoryItem.updateMany({ where: { id: { in: ids }, status: "RESERVED" }, data: { status: "IN_STOCK" } });
   }
   await audit(user.id, `salesorder.${status.toLowerCase()}`, "SalesOrder", id);
-  revalidatePath(`/erp/sales-orders/${id}`);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
 }
 
 // ───────────────────────── Repairs (M11) ─────────────────────────
@@ -201,6 +202,7 @@ export async function createRepair(_: ActionState, fd: FormData): Promise<Action
     },
   });
   await audit(user.id, "repair.create", "Repair", r.id);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   redirect(`/erp/repairs/${r.id}`);
 }
 
@@ -243,7 +245,7 @@ export async function repairStep(_: ActionState, fd: FormData): Promise<ActionSt
     return fail(e);
   }
   await audit(user.id, `repair.${status.toLowerCase()}`, "Repair", r.id);
-  revalidatePath(`/erp/repairs/${r.id}`);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: "Updated." };
 }
 
@@ -298,6 +300,7 @@ export async function createExchange(_: ActionState, fd: FormData): Promise<Acti
   } catch (e) {
     return fail(e);
   }
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   redirect(`/erp/exchange?done=${id}`);
 }
 
@@ -312,14 +315,14 @@ export async function payExchange(_: ActionState, fd: FormData): Promise<ActionS
   } catch (e) {
     return fail(e);
   }
-  revalidatePath("/erp/exchange");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: "Paid out." };
 }
 
 export async function markExchangeAdjusted(fd: FormData) {
   await requireStaff("exchange.manage");
   await db.exchange.update({ where: { id: str(fd, "id") }, data: { status: "ADJUSTED" } });
-  revalidatePath("/erp/exchange");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
 }
 
 // ───────────────────────── Refunds (M13) ─────────────────────────
@@ -342,7 +345,7 @@ export async function requestRefund(_: ActionState, fd: FormData): Promise<Actio
     return r;
   });
   await audit(user.id, "refund.request", "Refund", ref.id, { amount });
-  revalidatePath("/erp/refunds");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: `${ref.refundNo} sent for approval.` };
 }
 
@@ -366,7 +369,7 @@ export async function payRefund(_: ActionState, fd: FormData): Promise<ActionSta
     return fail(e);
   }
   await audit(user.id, "refund.pay", "Refund", r.id);
-  revalidatePath("/erp/refunds");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   return { ok: "Refund paid." };
 }
 
@@ -379,7 +382,7 @@ export async function consignmentReturn(fd: FormData) {
   const item = await db.inventoryItem.findUnique({ where: { id: str(fd, "itemId") } });
   if (!memo || !item) return;
   await postVoucher({ type: "RECEIVE", purpose: "APPROVAL", date: today(), locationId: memo.locationId, accountId: memo.accountId, refVoucherId: memo.id, narration: `Return against ${memo.number}`, items: [{ ...emptyLine(), itemId: item.id, tagNumber: item.tagNumber, description: item.tagNumber, grossWeight: n(item.grossWeight), netWeight: n(item.netWeight) }], lines: [], settlements: [] }, user.id);
-  revalidatePath("/erp/consignment");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
 }
 
 /** The approval customer / dealer keeps the piece: bill it at today's rate on their account. */
@@ -391,6 +394,7 @@ export async function consignmentSell(fd: FormData) {
   const t = await lineForTag(item.tagNumber);
   if (!t) return;
   const v = await postVoucher({ type: "SALE", date: today(), locationId: memo.locationId, accountId: memo.accountId, partyName: memo.partyName, refVoucherId: memo.id, narration: `Sold from approval ${memo.number}`, items: [t.line], lines: [], settlements: [] }, user.id);
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   redirect(`/erp/vouchers/${v.id}`);
 }
 
@@ -400,7 +404,7 @@ export async function consignorReturn(fd: FormData) {
   const item = await db.inventoryItem.findUnique({ where: { id: str(fd, "itemId") } });
   if (!item || item.owned) return;
   await postVoucher({ type: "ISSUE", purpose: "CONSIGNMENT", date: today(), locationId: item.locationId, accountId: item.supplierId, narration: `Consignment return ${item.tagNumber}`, items: [{ ...emptyLine(), itemId: item.id, tagNumber: item.tagNumber, description: item.tagNumber, grossWeight: n(item.grossWeight), netWeight: n(item.netWeight) }], lines: [], settlements: [] }, user.id);
-  revalidatePath("/erp/consignment");
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
 }
 
 /** Consignment-in goods we decide to keep: book the purchase and take ownership. */
@@ -411,5 +415,6 @@ export async function consignorPurchase(fd: FormData) {
   const cost = num(fd, "cost") || n(item.costPrice);
   const v = await postVoucher({ type: "PURCHASE", date: today(), locationId: item.locationId, accountId: item.supplierId, narration: `Consignment converted to purchase: ${item.tagNumber}`, items: [{ ...emptyLine(), description: `${item.variant.product.name} · ${item.tagNumber}`, purity: item.variant.product.purity, otherCharges: cost }], lines: [], settlements: [] }, user.id);
   await db.inventoryItem.update({ where: { id: item.id }, data: { owned: true, costPrice: cost } });
+  revalidateErp(["sales", "repairs", "stock", "accounts", "vouchers"]);
   redirect(`/erp/vouchers/${v.id}`);
 }

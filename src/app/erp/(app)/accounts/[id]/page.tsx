@@ -6,6 +6,8 @@ import { VOUCHER_LABEL, drcr, n } from "@/lib/erp";
 import { date, money } from "@/lib/format";
 import { AccountForm } from "@/components/account-form";
 import { PageHeader, Section, Stat } from "@/components/ui";
+import { Suspense } from "react";
+import { AccountActivity } from "@/components/erp/related";
 import { updateAccount } from "../../account-actions";
 
 export default async function AccountPage({ params, searchParams }: PageProps<"/erp/accounts/[id]">) {
@@ -43,13 +45,27 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   return (
     <div className="space-y-6">
       <PageHeader title={a.name} subtitle={`${a.group.name} · A/c ${a.acNo}${a.code ? " · system account" : ""}`} back={{ href: "/erp/accounts", label: "Accounts" }}
-        actions={user.permissions.has("vouchers.create") && (<><Link className="btn-outline btn-sm" href="/erp/vouchers/new?type=RECEIPT">Receipt</Link><Link className="btn-outline btn-sm" href="/erp/vouchers/new?type=PAYMENT">Payment</Link></>)} />
+        actions={
+          <>
+            {a.kind === "CUSTOMER" && user.permissions.has("vouchers.create") && <Link className="btn-primary btn-sm" href={`/erp/vouchers/new?type=SALE&account=${a.id}`}>New sale</Link>}
+            {a.kind === "CUSTOMER" && user.permissions.has("salesorders.manage") && <Link className="btn-outline btn-sm" href={`/erp/sales-orders/new?account=${a.id}`}>New order</Link>}
+            {(a.kind === "SUPPLIER" || a.kind === "KARIGAR") && user.permissions.has("vouchers.create") && <Link className="btn-primary btn-sm" href={`/erp/vouchers/new?type=PURCHASE&account=${a.id}`}>New purchase</Link>}
+            {a.kind === "KARIGAR" && user.permissions.has("vouchers.create") && <Link className="btn-outline btn-sm" href={`/erp/vouchers/new?type=ISSUE&purpose=JOB_WORK&account=${a.id}`}>Issue metal</Link>}
+            {user.permissions.has("vouchers.create") && (<><Link className="btn-outline btn-sm" href="/erp/vouchers/new?type=RECEIPT">Receipt</Link><Link className="btn-outline btn-sm" href="/erp/vouchers/new?type=PAYMENT">Payment</Link></>)}
+          </>
+        } />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Closing balance" value={drcr(run)} />
         {showFine && <Stat label="Fine metal balance" value={`${fine.toFixed(3)} g`} hint={fine > 0 ? "Owes us metal" : fine < 0 ? "We owe metal" : "Settled"} />}
         {a.kind === "CUSTOMER" && <Stat label="Lifetime purchases" value={money(sales._sum.total)} hint={`${sales._count} bills`} />}
         {a.kind === "CUSTOMER" && <Stat label="Loyalty points" value={String(a.loyaltyPoints)} />}
       </div>
+
+      <Suspense fallback={null}>
+        <div className="grid gap-4 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2">
+          <AccountActivity accountId={a.id} kind={a.kind} />
+        </div>
+      </Suspense>
 
       <Section title="Ledger statement">
         <form className="mb-3 flex flex-wrap items-end gap-2">

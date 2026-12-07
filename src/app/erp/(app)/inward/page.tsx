@@ -5,16 +5,15 @@ import { date } from "@/lib/format";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { createArrival } from "../ops-actions";
+import { EntityPicker } from "@/components/erp/autofill";
 
 export const metadata = { title: "HO inward" };
 
 export default async function InwardList() {
   const user = await requireStaff("inward.manage");
-  const [inwards, variants, suppliers, locations] = await Promise.all([
-    db.inward.findMany({ include: { location: true, jobCard: true, _count: { select: { items: true } } }, orderBy: { createdAt: "desc" } }),
-    db.productVariant.findMany({ where: { active: true }, include: { product: true }, orderBy: { sku: "asc" } }),
-    db.account.findMany({ where: { kind: { in: ["SUPPLIER", "KARIGAR"] } }, orderBy: { name: "asc" } }),
-    db.location.findMany({ where: { active: true } }),
+  const [inwards, locations] = await Promise.all([
+    db.inward.findMany({ include: { location: { select: { name: true } }, jobCard: { select: { jobNo: true } }, _count: { select: { items: true } } }, orderBy: { createdAt: "desc" }, take: 50 }),
+    db.location.findMany({ where: { active: true }, select: { id: true, name: true, type: true } }),
   ]);
   const hq = locations.find((l) => l.type === "WAREHOUSE");
   return (
@@ -28,8 +27,8 @@ export default async function InwardList() {
       <Section title="Record an arrival (untagged goods)">
         <ActionForm action={createArrival} className="grid gap-3 sm:grid-cols-4">
           <select name="source" className="input"><option value="PURCHASE">Purchase (ready goods)</option><option value="CONSIGNMENT">Consignment in</option><option value="JOB_WORK">Job work</option></select>
-          <select name="supplierId" className="input"><option value="">Supplier / karigar…</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-          <select name="variantId" className="input sm:col-span-2" required><option value="">SKU…</option>{variants.map((v) => <option key={v.id} value={v.id}>{v.sku} · {v.product.name} {v.size ?? ""}</option>)}</select>
+          <EntityPicker name="supplierId" kind="supplier" fill={false} showNote={false} placeholder="Supplier / karigar" />
+          <EntityPicker name="variantId" kind="variant" required showNote={false} placeholder="SKU or product name (fills weights)" className="sm:col-span-2" />
           <input name="pcs" type="number" min={1} defaultValue={1} placeholder="Pieces" className="input" />
           <input name="grossWeight" type="number" step="0.001" placeholder="Gross wt / pc" className="input" />
           <input name="netWeight" type="number" step="0.001" placeholder="Net wt / pc" className="input" />

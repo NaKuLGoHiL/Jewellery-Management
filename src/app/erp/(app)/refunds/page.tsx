@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { date, money } from "@/lib/format";
 import { ActionForm, Submit } from "@/components/action-form";
+import { EntityPicker, LookupInput } from "@/components/erp/autofill";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { payRefund, requestRefund } from "../sales-actions";
 
@@ -10,9 +11,8 @@ export const metadata = { title: "Refunds" };
 
 export default async function Refunds() {
   const user = await requireStaff("refunds.request");
-  const [refunds, customers, cashBank, approvals] = await Promise.all([
-    db.refund.findMany({ include: { account: true }, orderBy: { createdAt: "desc" } }),
-    db.account.findMany({ where: { kind: "CUSTOMER", active: true }, orderBy: { name: "asc" } }),
+  const [refunds, cashBank, approvals] = await Promise.all([
+    db.refund.findMany({ include: { account: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 50 }),
     db.account.findMany({ where: { kind: { in: ["CASH", "BANK"] } }, orderBy: { name: "asc" } }),
     db.approvalRequest.findMany({ where: { entity: "Refund" } }),
   ]);
@@ -23,8 +23,8 @@ export default async function Refunds() {
       <PageHeader title="Refunds" subtitle="Store and online refunds: request → approval (per matrix) → payment voucher or credit note. Online orders are marked refunded." actions={<Link href="/erp/approvals" className="btn-outline">Approvals</Link>} />
       <Section title="Request a refund">
         <ActionForm action={requestRefund} className="grid gap-3 sm:grid-cols-4">
-          <input name="sourceRef" placeholder="Bill no. (SB-…) or online order no." className="input font-mono" required />
-          <select name="accountId" className="input"><option value="">Customer (auto from bill)</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <LookupInput name="sourceRef" kind="voucher" uppercase required autoFocus placeholder="Bill no. (SB-…) or online order no.: fills customer, amount, mode" />
+          <EntityPicker name="accountId" kind="customer" fill={false} placeholder="Customer (auto from bill)" />
           <input name="amount" type="number" step="0.01" placeholder="Amount ₹" className="input" required />
           <select name="mode" className="input"><option value="BANK">Bank transfer</option><option value="CARD_REVERSAL">Card reversal</option><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CREDIT_NOTE">Credit note</option></select>
           <input name="reason" placeholder="Reason (defect, cancellation, price difference…)" className="input sm:col-span-3" required />

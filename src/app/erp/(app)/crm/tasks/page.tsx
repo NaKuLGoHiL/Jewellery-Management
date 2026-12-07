@@ -5,15 +5,15 @@ import { dateTime, fromNow } from "@/lib/format";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Badge, PageHeader, Section } from "@/components/ui";
 import { createReminder, toggleReminder } from "../../crm-actions";
+import { EntityPicker } from "@/components/erp/autofill";
 
 export const metadata = { title: "To-do & reminders" };
 
 /** Feeding → Reminder / To Do Task. Also lists cheques due (PDC) and overdue receivables as auto-reminders. */
 export default async function Tasks() {
   const user = await requireStaff("crm.manage");
-  const [tasks, customers, pdc] = await Promise.all([
-    db.reminder.findMany({ include: { account: true }, orderBy: [{ done: "asc" }, { dueAt: "asc" }], take: 200 }),
-    db.account.findMany({ where: { kind: { in: ["CUSTOMER", "SUPPLIER", "KARIGAR"] } }, orderBy: { name: "asc" } }),
+  const [tasks, pdc] = await Promise.all([
+    db.reminder.findMany({ include: { account: { select: { id: true, name: true } } }, orderBy: [{ done: "asc" }, { dueAt: "asc" }], take: 200 }),
     db.voucher.findMany({ where: { pdc: true, status: "POSTED", chequeDate: { gte: fromNow(-7) } }, include: { account: true }, orderBy: { chequeDate: "asc" }, take: 20 }),
   ]);
   return (
@@ -24,7 +24,7 @@ export default async function Tasks() {
           <input name="title" placeholder="What" className="input sm:col-span-2" required />
           <select name="kind" className="input"><option>TASK</option><option>CALL</option><option>VISIT</option><option>PAYMENT</option><option>BIRTHDAY</option><option>ANNIVERSARY</option></select>
           <input name="dueAt" type="datetime-local" className="input" required />
-          <select name="accountId" className="input"><option value="">Party (optional)</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <EntityPicker name="accountId" kind="party" fill={false} showNote={false} placeholder="Party (optional)" />
           <input name="notes" placeholder="Notes" className="input sm:col-span-4" />
           <Submit>Add</Submit>
         </ActionForm>

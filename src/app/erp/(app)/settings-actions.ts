@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import type { StoneType, VoucherType } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -24,7 +24,7 @@ export async function decideApproval(_: ActionState, fd: FormData): Promise<Acti
     if (req.entity === "Refund") await tx.refund.update({ where: { id: req.entityId }, data: { status: ok ? "APPROVED" : "REJECTED", decidedBy: user.name, decidedNote: comment } });
   });
   await audit(user.id, `approval.${ok ? "approve" : "reject"}`, req.entity, req.entityId, { comment });
-  revalidatePath("/erp/approvals");
+  revalidateErp(["settings", "rates"]);
   return { ok: ok ? "Approved." : "Rejected." };
 }
 
@@ -36,7 +36,7 @@ export async function saveApprovalRule(_: ActionState, fd: FormData): Promise<Ac
   if (id) await db.approvalRule.update({ where: { id }, data });
   else await db.approvalRule.create({ data });
   await audit(user.id, "settings.approvalRule", "ApprovalRule", id || data.kind, data);
-  revalidatePath("/erp/settings");
+  revalidateErp(["settings", "rates"]);
   return { ok: "Rule saved." };
 }
 
@@ -68,7 +68,7 @@ export async function saveCompany(_: ActionState, fd: FormData): Promise<ActionS
   if (!data.name || isNaN(data.fyStart.getTime())) return { error: "Name and financial-year start are required." };
   await db.companySetting.upsert({ where: { id: "default" }, create: { id: "default", ...data }, update: data });
   await audit(user.id, "settings.company", "CompanySetting", "default", { freezeDate: data.freezeDate });
-  revalidatePath("/erp/settings");
+  revalidateErp(["settings", "rates"]);
   return { ok: "Company settings saved." };
 }
 
@@ -86,7 +86,7 @@ export async function saveSeries(_: ActionState, fd: FormData): Promise<ActionSt
     return { error: "A series with that name already exists for this voucher type." };
   }
   await audit(user.id, "settings.series", "VoucherSeries", id || data.name, data);
-  revalidatePath("/erp/settings");
+  revalidateErp(["settings", "rates"]);
   return { ok: "Series saved." };
 }
 
@@ -100,12 +100,12 @@ export async function saveStoneRate(_: ActionState, fd: FormData): Promise<Actio
   if (id) await db.stoneRate.update({ where: { id }, data });
   else await db.stoneRate.create({ data });
   await audit(user.id, "settings.stoneRate", "StoneRate", id || data.quality, data);
-  revalidatePath("/erp/settings");
+  revalidateErp(["settings", "rates"]);
   return { ok: "Rate saved." };
 }
 
 export async function deleteStoneRate(fd: FormData) {
   await requireStaff("settings.manage");
   await db.stoneRate.delete({ where: { id: str(fd, "id") } });
-  revalidatePath("/erp/settings");
+  revalidateErp(["settings", "rates"]);
 }

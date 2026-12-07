@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { date, money } from "@/lib/format";
+import { Pager } from "@/components/erp/pager";
+import { pageArgs } from "@/lib/paging";
 import { Badge, PageHeader, Stat } from "@/components/ui";
 
 export const metadata = { title: "Sales orders" };
@@ -12,8 +14,11 @@ export default async function SalesOrders({ searchParams }: PageProps<"/erp/sale
   const sp = await searchParams;
   const tab = TABS.find((t) => t === sp.tab);
   const status = typeof sp.status === "string" ? sp.status : undefined;
-  const [orders, online, counts] = await Promise.all([
-    tab === "ONLINE" ? [] : db.salesOrder.findMany({ where: { ...(tab ? { type: tab } : {}), ...(status ? { status: status as never } : {}) }, include: { account: true, location: true, _count: { select: { items: true, jobCards: true } } }, orderBy: { orderDate: "desc" } }),
+  const pg = pageArgs(sp);
+  const soWhere = { ...(tab ? { type: tab } : {}), ...(status ? { status: status as never } : {}) };
+  const [orders, soCount, online, counts] = await Promise.all([
+    tab === "ONLINE" ? [] : db.salesOrder.findMany({ where: soWhere, include: { account: { select: { name: true } }, location: { select: { name: true } }, _count: { select: { items: true, jobCards: true } } }, orderBy: { orderDate: "desc" }, skip: pg.skip, take: pg.take }),
+    tab === "ONLINE" ? 0 : db.salesOrder.count({ where: soWhere }),
     tab === "ONLINE" || !tab ? db.order.findMany({ where: { channel: "ONLINE" }, include: { customer: true, _count: { select: { items: true } } }, orderBy: { createdAt: "desc" }, take: tab ? 100 : 8 }) : [],
     db.salesOrder.groupBy({ by: ["status"], _count: true, _sum: { estimate: true, advance: true } }),
   ]);
@@ -50,6 +55,7 @@ export default async function SalesOrders({ searchParams }: PageProps<"/erp/sale
           </div>
         </>
       )}
+      <Pager page={pg.page} size={pg.size} total={soCount} params={sp} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { RawMaterialType } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
@@ -46,7 +46,7 @@ export async function createRawMaterial(_: ActionState, fd: FormData): Promise<A
     },
   });
   await audit(user.id, "rawMaterial.create", "RawMaterial", rm.id, { code });
-  revalidatePath("/erp/raw-materials");
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: `${rm.name} added.` };
 }
 
@@ -70,7 +70,7 @@ export async function adjustRawStock(_: ActionState, fd: FormData): Promise<Acti
     return fail(e);
   }
   await audit(user.id, "rawMaterial.adjust", "RawMaterial", str(fd, "rawMaterialId"), { qty });
-  revalidatePath(`/erp/raw-materials/${str(fd, "rawMaterialId")}`);
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: "Stock updated." };
 }
 
@@ -100,7 +100,7 @@ export async function createPurchaseRequest(_: ActionState, fd: FormData): Promi
   const role = (await approverFor("PURCHASE_REQUEST", est)) ?? "Purchase Manager";
   await requestApproval(db, { kind: "PURCHASE_REQUEST", entity: "PurchaseRequest", entityId: pr.id, amount: r2(est), summary: `${pr.prNo}: ${items.length} line(s) requested by ${user.name}`, approverRole: role, requestedBy: user.name });
   await audit(user.id, "pr.create", "PurchaseRequest", pr.id);
-  revalidatePath("/erp/purchase-requests");
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: `${pr.prNo} raised and sent for approval (${role}).` };
 }
 
@@ -135,6 +135,7 @@ export async function createPurchaseOrder(_: ActionState, fd: FormData): Promise
   if (role) await requestApproval(db, { kind: "PURCHASE_ORDER", entity: "PurchaseOrder", entityId: po.id, amount: total, summary: `${po.poNo} for ₹${total.toLocaleString("en-IN")}`, approverRole: role, requestedBy: user.name });
   if (po.requestId) await db.purchaseRequest.update({ where: { id: po.requestId }, data: { status: "ORDERED" } });
   await audit(user.id, "po.create", "PurchaseOrder", po.id, { total });
+  revalidateErp(["production", "procurement", "stock"]);
   redirect(`/erp/purchase-orders/${po.id}`);
 }
 
@@ -144,7 +145,7 @@ export async function setPOStatus(fd: FormData) {
   const status = str(fd, "status") as "SENT" | "CANCELLED";
   await db.purchaseOrder.update({ where: { id }, data: { status } });
   await audit(user.id, `po.${status.toLowerCase()}`, "PurchaseOrder", id);
-  revalidatePath(`/erp/purchase-orders/${id}`);
+  revalidateErp(["production", "procurement", "stock"]);
 }
 
 export async function createGRN(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -166,6 +167,7 @@ export async function createGRN(_: ActionState, fd: FormData): Promise<ActionSta
     },
   });
   await audit(user.id, "grn.create", "GoodsReceipt", grn.id);
+  revalidateErp(["production", "procurement", "stock"]);
   redirect(`/erp/grn/${grn.id}`);
 }
 
@@ -201,7 +203,7 @@ export async function qcGRN(_: ActionState, fd: FormData): Promise<ActionState> 
     return fail(e);
   }
   await audit(user.id, "grn.qc", "GoodsReceipt", grn.id);
-  revalidatePath(`/erp/grn/${grn.id}`);
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: "QC recorded; accepted quantity added to stock." };
 }
 
@@ -233,6 +235,7 @@ export async function bookGRNBill(_: ActionState, fd: FormData): Promise<ActionS
   } catch (e) {
     return fail(e);
   }
+  revalidateErp(["production", "procurement", "stock"]);
   redirect(`/erp/vouchers/${id}`);
 }
 
@@ -266,6 +269,7 @@ export async function createJobCard(_: ActionState, fd: FormData): Promise<Actio
   });
   if (job.salesOrderId) await db.salesOrder.update({ where: { id: job.salesOrderId }, data: { status: "IN_PRODUCTION" } });
   await audit(user.id, "job.create", "JobCard", job.id);
+  revalidateErp(["production", "procurement", "stock"]);
   redirect(`/erp/job-cards/${job.id}`);
 }
 
@@ -289,7 +293,7 @@ export async function jobMaterial(_: ActionState, fd: FormData): Promise<ActionS
   } catch (e) {
     return fail(e);
   }
-  revalidatePath(`/erp/job-cards/${job.id}`);
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: `${rm.name} ${direction === "ISSUE" ? "issued to" : "returned by"} karigar.` };
 }
 
@@ -299,7 +303,7 @@ export async function setJobStatus(fd: FormData) {
   const status = str(fd, "status") as "IN_PROCESS" | "COMPLETED" | "CANCELLED";
   await db.jobCard.update({ where: { id }, data: { status } });
   await audit(user.id, `job.${status.toLowerCase()}`, "JobCard", id);
-  revalidatePath(`/erp/job-cards/${id}`);
+  revalidateErp(["production", "procurement", "stock"]);
 }
 
 /** Finished goods back from the karigar: credits fine + labour, opens an HO inward batch. */
@@ -356,7 +360,7 @@ export async function receiveJobGoods(_: ActionState, fd: FormData): Promise<Act
   } catch (e) {
     return fail(e);
   }
-  revalidatePath(`/erp/job-cards/${job.id}`);
+  revalidateErp(["production", "procurement", "stock"]);
   const allowed = (issuedFine * n(job.allowedLossPct)) / 100;
   return { ok: `Received ${pcs} pc (fine ${fine} g, labour ₹${labour}). Sent to HO inward for QC.${loss > allowed ? ` Loss ${loss} g exceeds the ${job.allowedLossPct}% allowance; it stays on the karigar's metal account.` : ""}` };
 }
@@ -382,6 +386,7 @@ export async function createArrival(_: ActionState, fd: FormData): Promise<Actio
     },
   });
   await audit(user.id, "inward.create", "Inward", inward.id);
+  revalidateErp(["production", "procurement", "stock"]);
   redirect(`/erp/inward/${inward.id}`);
 }
 
@@ -448,6 +453,6 @@ export async function inwardStep(_: ActionState, fd: FormData): Promise<ActionSt
     return fail(e);
   }
   await audit(user.id, `inward.${step.toLowerCase()}`, "Inward", inward.id);
-  revalidatePath(`/erp/inward/${inward.id}`);
+  revalidateErp(["production", "procurement", "stock"]);
   return { ok: step === "TAGGING" ? `${passed.length} piece(s) tagged into stock.` : "Saved; moved to the next stage." };
 }

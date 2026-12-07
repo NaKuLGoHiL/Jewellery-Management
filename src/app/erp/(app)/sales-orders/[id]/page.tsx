@@ -65,7 +65,7 @@ export default async function SalesOrderPage({ params }: PageProps<"/erp/sales-o
           </ActionForm>
         </Section>
       )}
-      <Section title="Production">
+      <Section title="Production" actions={open ? <Link href={`/erp/job-cards/new?order=${so.id}`} className="btn-outline btn-sm">New job card</Link> : undefined}>
         {so.jobCards.length ? <ul className="text-sm">{so.jobCards.map((j) => <li key={j.id}><Link className="font-mono text-gold-700" href={`/erp/job-cards/${j.id}`}>{j.jobNo}</Link> · {j.karigar.name} · {j.quantity} pc · <Badge value={j.status} /></li>)}</ul> : <p className="text-sm text-muted">No job card yet. Allocate a tag from stock, or create a job card to manufacture.</p>}
       </Section>
       <Section title="Vouchers">

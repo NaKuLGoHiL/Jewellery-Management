@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import type { LocationType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireStaff, type StaffUser } from "@/lib/auth";
@@ -49,7 +49,7 @@ export async function receiveStockAction(_: ActionState, fd: FormData): Promise<
       reference: optStr(fd, "reference"),
     });
     await audit(me.id, "inventory.receive", "ProductVariant", variantId, { locationId, tags });
-    revalidatePath("/erp/inventory");
+    revalidateErp(["stock", "sales"]);
     return { ok: `Received ${tags.length} piece(s): ${tags.join(", ")}` };
   } catch (e) {
     return fail(e);
@@ -76,7 +76,7 @@ export async function transferItem(_: ActionState, fd: FormData): Promise<Action
       }),
     );
     await audit(me.id, "inventory.transfer_out", "InventoryItem", item.id, { toLocationId });
-    revalidatePath("/erp/inventory");
+    revalidateErp(["stock", "sales"]);
     return { ok: `${item.tagNumber} dispatched. It must be received at the destination.` };
   } catch (e) {
     return fail(e);
@@ -95,7 +95,7 @@ export async function receiveTransfer(_: ActionState, fd: FormData): Promise<Act
       moveItem(tx, { itemId: item.id, from: ["IN_TRANSIT"], to: "IN_STOCK", type: "TRANSFER_IN", toLocationId: dest.id, userId: me.id }),
     );
     await audit(me.id, "inventory.transfer_in", "InventoryItem", item.id, { locationId: dest.id });
-    revalidatePath("/erp/inventory");
+    revalidateErp(["stock", "sales"]);
     return { ok: `${item.tagNumber} received at ${dest.name}.` };
   } catch (e) {
     return fail(e);
@@ -123,7 +123,7 @@ export async function adjustItem(_: ActionState, fd: FormData): Promise<ActionSt
       }),
     );
     await audit(me.id, "inventory.adjust", "InventoryItem", item.id, { to, note });
-    revalidatePath("/erp/inventory");
+    revalidateErp(["stock", "sales"]);
     return { ok: `${item.tagNumber} marked ${to.toLowerCase().replace("_", " ")}.` };
   } catch (e) {
     return fail(e);
@@ -175,7 +175,7 @@ export async function sellInStore(_: ActionState, fd: FormData): Promise<ActionS
       });
     });
     await audit(me.id, "store.sale", "Order", order.id, { tag: item.tagNumber, total: price.total, gst: GST_RATE });
-    revalidatePath("/erp/inventory");
+    revalidateErp(["stock", "sales"]);
     return { ok: `Sold ${item.tagNumber} for ${money(price.total)} (incl. GST). Bill ${order.orderNumber}.` };
   } catch (e) {
     return fail(e);
@@ -191,6 +191,6 @@ export async function createLocation(_: ActionState, fd: FormData): Promise<Acti
   if (await db.location.findUnique({ where: { code } })) return { error: "Location code already exists." };
   const loc = await db.location.create({ data: { code, name, type, address: optStr(fd, "address") } });
   await audit(me.id, "location.create", "Location", loc.id, { code, name, type });
-  revalidatePath("/erp/locations");
+  revalidateErp(["stock", "sales"]);
   return { ok: `${name} created.` };
 }

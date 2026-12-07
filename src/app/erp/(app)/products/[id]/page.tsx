@@ -6,6 +6,8 @@ import { grams, label, money } from "@/lib/format";
 import { computePrice, currentRates } from "@/lib/pricing";
 import { Badge, KV, PageHeader, Section } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Suspense } from "react";
+import { ProductActivity } from "@/components/erp/related";
 import {
   addStone,
   addVariant,
@@ -168,6 +170,9 @@ export default async function ProductDetail(props: PageProps<"/erp/products/[id]
               </ActionForm>
             )}
           </Section>
+          <Suspense fallback={<div className="card h-24 animate-pulse" />}>
+            <ProductActivity productId={p.id} variantIds={p.variants.map((v) => v.id)} />
+          </Suspense>
         </div>
 
         <div className="space-y-6">

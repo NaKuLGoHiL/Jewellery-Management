@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateErp } from "@/lib/revalidate";
 import type { Prisma } from "@prisma/client";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -11,7 +11,7 @@ export async function createLead(_: ActionState, fd: FormData): Promise<ActionSt
   await requireStaff("crm.manage");
   if (!str(fd, "name") || (!str(fd, "phone") && !str(fd, "email"))) return { error: "Name and phone or email are required." };
   await db.lead.create({ data: { name: str(fd, "name"), phone: optStr(fd, "phone"), email: optStr(fd, "email"), source: str(fd, "source") || "WALK_IN", interest: optStr(fd, "interest"), budget: num(fd, "budget") || null, assignedTo: optStr(fd, "assignedTo"), nextFollowUp: str(fd, "nextFollowUp") ? new Date(str(fd, "nextFollowUp")) : null, notes: optStr(fd, "notes") } });
-  revalidatePath("/erp/crm/leads");
+  revalidateErp(["crm", "accounts"]);
   return { ok: "Lead added." };
 }
 
@@ -32,14 +32,14 @@ export async function updateLead(fd: FormData) {
   }
   await db.lead.update({ where: { id: lead.id }, data: { status, accountId, nextFollowUp: str(fd, "nextFollowUp") ? new Date(str(fd, "nextFollowUp")) : lead.nextFollowUp, notes: str(fd, "note") ? `${lead.notes ? lead.notes + "\n" : ""}${new Date().toLocaleDateString("en-IN")}: ${str(fd, "note")}` : lead.notes } });
   await audit(user.id, `lead.${status.toLowerCase()}`, "Lead", lead.id);
-  revalidatePath("/erp/crm/leads");
+  revalidateErp(["crm", "accounts"]);
 }
 
 export async function createReminder(_: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireStaff("crm.manage");
   if (!str(fd, "title") || !str(fd, "dueAt")) return { error: "Title and due date are required." };
   await db.reminder.create({ data: { title: str(fd, "title"), kind: str(fd, "kind") || "TASK", dueAt: new Date(str(fd, "dueAt")), accountId: optStr(fd, "accountId"), userId: user.id, notes: optStr(fd, "notes") } });
-  revalidatePath("/erp/crm/tasks");
+  revalidateErp(["crm", "accounts"]);
   return { ok: "Added." };
 }
 
@@ -47,7 +47,7 @@ export async function toggleReminder(fd: FormData) {
   await requireStaff("crm.manage");
   const r = await db.reminder.findUnique({ where: { id: str(fd, "id") } });
   if (r) await db.reminder.update({ where: { id: r.id }, data: { done: !r.done } });
-  revalidatePath("/erp/crm/tasks");
+  revalidateErp(["crm", "accounts"]);
 }
 
 /** Customer filter for each campaign segment. */
@@ -85,7 +85,7 @@ export async function createCampaign(_: ActionState, fd: FormData): Promise<Acti
   const audienceCount = await db.account.count({ where: await audienceWhere(segment) });
   const scheduledAt = str(fd, "scheduledAt") ? new Date(str(fd, "scheduledAt")) : null;
   await db.campaign.create({ data: { name: str(fd, "name"), channel: str(fd, "channel") || "WHATSAPP", segment, message: str(fd, "message"), scheduledAt, status: scheduledAt ? "SCHEDULED" : "DRAFT", audienceCount, createdBy: user.name } });
-  revalidatePath("/erp/crm/campaigns");
+  revalidateErp(["crm", "accounts"]);
   return { ok: `Campaign saved · ${audienceCount} recipients.` };
 }
 
@@ -97,5 +97,5 @@ export async function sendCampaign(fd: FormData) {
   const audienceCount = await db.account.count({ where: await audienceWhere(c.segment) });
   await db.campaign.update({ where: { id: c.id }, data: { status: "SENT", sentAt: new Date(), audienceCount } });
   await audit(user.id, "campaign.send", "Campaign", c.id, { audienceCount });
-  revalidatePath("/erp/crm/campaigns");
+  revalidateErp(["crm", "accounts"]);
 }

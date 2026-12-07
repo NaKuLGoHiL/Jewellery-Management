@@ -28,14 +28,22 @@ export default async function TagStock({ searchParams }: PageProps<"/erp/tag-sto
     locationId: s("site"),
     supplierId: s("supplier"),
     diamondQuality: s("quality") ? { contains: s("quality"), mode: "insensitive" } : undefined,
-    variant: { product: { categoryId: s("category"), collectionId: s("group"), purity: s("purity"), metalType: s("metal") as never } },
+    variant: { productId: s("product"), product: { categoryId: s("category"), collectionId: s("group"), purity: s("purity"), metalType: s("metal") as never } },
   };
   const [items, categories, collections, locations, suppliers] = await Promise.all([
-    db.inventoryItem.findMany({ where, include: { location: true, supplier: true, variant: { include: { stones: true, product: { include: { category: true } } } } } }),
+    db.inventoryItem.findMany({
+      where,
+      select: {
+        grossWeight: true, netWeight: true, diamondCts: true, stoneCts: true, costPrice: true, mrp: true,
+        location: { select: { name: true } },
+        supplier: { select: { name: true } },
+        variant: { select: { stones: { select: { type: true, caratWeight: true, ratePerCarat: true } }, product: { select: { code: true, name: true, purity: true, metalType: true, category: { select: { name: true } } } } } },
+      },
+    }),
     db.category.findMany({ orderBy: { name: "asc" } }),
     db.collection.findMany({ orderBy: { name: "asc" } }),
     db.location.findMany({ where: { active: true } }),
-    db.account.findMany({ where: { kind: { in: ["SUPPLIER", "KARIGAR"] } }, orderBy: { name: "asc" } }),
+    db.account.findMany({ where: { kind: { in: ["SUPPLIER", "KARIGAR"] } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   type Row = { key: string; label: string; tags: number; gross: number; dia: number; stn: number; net: number; fine: number; diaAmt: number; stnAmt: number; cost: number; mrp: number };
   const rows = new Map<string, Row>();

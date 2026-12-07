@@ -8,6 +8,7 @@ import { currentRates } from "@/lib/pricing";
 import { lineForTag } from "@/lib/tag-line";
 import { emptyLine, type ItemLine, type VoucherInput } from "@/lib/voucher-calc";
 import { PageHeader } from "@/components/ui";
+import { BhavBanner } from "@/components/erp/bhav-banner";
 import { VoucherEditor } from "@/components/voucher-editor";
 
 export const metadata = { title: "New voucher" };
@@ -16,6 +17,7 @@ export const metadata = { title: "New voucher" };
  * ?type=SALE&purpose=… — blank voucher
  * ?from=<voucherId>    — convert a quotation / approval memo (copies party + lines)
  * ?order=<salesOrder>  — bill a sales order (allocated tags, party, order link)
+ * ?account=<accountId> — start with this party (from a customer / supplier page)
  */
 export default async function NewVoucher({ searchParams }: PageProps<"/erp/vouchers/new">) {
   const user = await requireStaff("vouchers.create");
@@ -57,11 +59,17 @@ export default async function NewVoucher({ searchParams }: PageProps<"/erp/vouch
       note = `Billing order ${so.orderNo}. Advance of ₹${n(so.advance).toLocaleString("en-IN")} is already on the customer's account and will offset this bill.${so.rateFixed ? " Booked rate applied." : ""}`;
     }
   }
+  if (typeof sp.account === "string" && !initial?.accountId) initial = { ...initial, accountId: sp.account };
+  const party = initial?.accountId
+    ? await db.account.findUnique({ where: { id: initial.accountId }, select: { id: true, name: true, stateCode: true, tcsPct: true, discountPct: true } })
+    : null;
   return (
     <div>
       <PageHeader title={title} subtitle="Scan a tag or pick a material on each line; totals, GST and postings are calculated on save." back={{ href: `/erp/vouchers?type=${type}`, label: `${title} register` }} />
+      {["SALE", "QUOTATION", "PURCHASE"].includes(type) && <BhavBanner />}
       {note && <p className="mb-4 rounded-md bg-gold-50 px-3 py-2 text-sm text-gold-800">{note}</p>}
-      <VoucherEditor type={type} title={title} {...opts} defaultLocationId={user.locationId} initial={initial} />
+      <VoucherEditor type={type} title={title} {...opts} defaultLocationId={user.locationId} initial={initial}
+        initialParty={party ? { id: party.id, label: party.name, stateCode: party.stateCode, tcsPct: n(party.tcsPct), discountPct: n(party.discountPct) } : null} />
     </div>
   );
 }

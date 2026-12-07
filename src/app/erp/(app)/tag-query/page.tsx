@@ -7,6 +7,8 @@ import { lineForTag } from "@/lib/tag-line";
 import { calcLine } from "@/lib/voucher-calc";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Badge, KV, PageHeader, Section } from "@/components/ui";
+import { Suspense } from "react";
+import { TagActivity } from "@/components/erp/related";
 import { modifyTag } from "../stock-actions";
 
 export const metadata = { title: "Tag query" };
@@ -40,7 +42,7 @@ export default async function TagQuery({ searchParams }: PageProps<"/erp/tag-que
           <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
             <Section title={`${item.tagNumber} · ${p.name}`}>
               <div className="mb-3 flex gap-2"><Badge value={item.status} />{!item.owned && <Badge value="CONSIGNMENT" />}</div>
-              <KV items={[["Item", `${p.code} · ${p.category.name}`], ["SKU", item.variant.sku], ["Purity / touch", `${p.metalType} ${p.purity} · ${TOUCH[p.purity] ?? "—"}%`], ["Site", item.location.name], ["Gross wt", `${n(item.grossWeight).toFixed(3)} g`], ["Less wt", `${(n(item.grossWeight) - n(item.netWeight)).toFixed(3)} g`], ["Net wt", `${n(item.netWeight).toFixed(3)} g`], ["Fine", `${((n(item.netWeight) * (TOUCH[p.purity] ?? 0)) / 100).toFixed(3)} g`], ["Diamond", `${priced.line.diamondCts} ct${item.diamondQuality ? ` · ${item.diamondQuality}` : ""}`], ["Dia colour / clarity", item.variant.stones.filter((s) => s.type === "DIAMOND").map((s) => [s.color, s.clarity].filter(Boolean).join("/")).join(", ") || "—"], ["Stones", `${priced.line.stoneCts} ct`], ["HUID", item.huid], ["Certificate", [item.certLab, item.certificateNo].filter(Boolean).join(" ") || "—"], ["Supplier", item.supplier?.name], ["Karigar", item.karigarName], ["RFID", item.rfid], ["Received", dateTime(item.receivedAt)], ["Age", `${ageDays(item.receivedAt)} days`]]} />
+              <KV items={[["Item", <Link key="p" href={`/erp/products/${p.id}`} className="text-gold-700 underline">{p.code} · {p.category.name}</Link>], ["SKU", item.variant.sku], ["Purity / touch", `${p.metalType} ${p.purity} · ${TOUCH[p.purity] ?? "—"}%`], ["Site", item.location.name], ["Gross wt", `${n(item.grossWeight).toFixed(3)} g`], ["Less wt", `${(n(item.grossWeight) - n(item.netWeight)).toFixed(3)} g`], ["Net wt", `${n(item.netWeight).toFixed(3)} g`], ["Fine", `${((n(item.netWeight) * (TOUCH[p.purity] ?? 0)) / 100).toFixed(3)} g`], ["Diamond", `${priced.line.diamondCts} ct${item.diamondQuality ? ` · ${item.diamondQuality}` : ""}`], ["Dia colour / clarity", item.variant.stones.filter((s) => s.type === "DIAMOND").map((s) => [s.color, s.clarity].filter(Boolean).join("/")).join(", ") || "—"], ["Stones", `${priced.line.stoneCts} ct`], ["HUID", item.huid], ["Certificate", [item.certLab, item.certificateNo].filter(Boolean).join(" ") || "—"], ["Supplier", item.supplier?.name], ["Karigar", item.karigarName], ["RFID", item.rfid], ["Received", dateTime(item.receivedAt)], ["Age", `${ageDays(item.receivedAt)} days`]]} />
             </Section>
             <div className="space-y-4">
               {p.images[0] && (
@@ -71,6 +73,9 @@ export default async function TagQuery({ searchParams }: PageProps<"/erp/tag-que
               <tbody>{item.movements.map((m) => <tr key={m.id}><td>{dateTime(m.createdAt)}</td><td className="text-xs">{m.type}</td><td>{[m.fromLocation?.name, m.toLocation?.name].filter(Boolean).join(" → ")}</td><td><Badge value={m.statusAfter} /></td><td className="font-mono text-xs">{m.reference}</td><td>{m.user?.name}</td><td className="max-w-xs text-xs text-muted">{m.note}</td></tr>)}</tbody>
             </table>
           </Section>
+          <Suspense fallback={null}>
+            <TagActivity tag={item.tagNumber} />
+          </Suspense>
           {canEdit && ["IN_STOCK", "RESERVED"].includes(item.status) && (
             <Section title="Tag modification">
               <ActionForm action={modifyTag} className="grid gap-3 sm:grid-cols-5">

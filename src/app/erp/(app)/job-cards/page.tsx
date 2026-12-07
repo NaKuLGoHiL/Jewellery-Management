@@ -3,6 +3,8 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { n } from "@/lib/erp";
 import { date } from "@/lib/format";
+import { Pager } from "@/components/erp/pager";
+import { pageArgs } from "@/lib/paging";
 import { Badge, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Job cards" };
@@ -11,7 +13,12 @@ export default async function JobCards({ searchParams }: PageProps<"/erp/job-car
   await requireStaff("production.manage");
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : undefined;
-  const jobs = await db.jobCard.findMany({ where: status ? { status: status as never } : {}, include: { karigar: true, product: true, materials: true, receipts: true }, orderBy: { createdAt: "desc" } });
+  const pg = pageArgs(sp);
+  const jWhere = status ? { status: status as never } : {};
+  const [jobs, count] = await Promise.all([
+    db.jobCard.findMany({ where: jWhere, include: { karigar: { select: { name: true } }, product: { select: { code: true, name: true } }, materials: true, receipts: true }, orderBy: { createdAt: "desc" }, skip: pg.skip, take: pg.take }),
+    db.jobCard.count({ where: jWhere }),
+  ]);
   const STATUSES = ["PLANNED", "MATERIAL_ISSUED", "IN_PROCESS", "RECEIVED", "COMPLETED", "CANCELLED"];
   return (
     <div className="space-y-6">
@@ -40,6 +47,7 @@ export default async function JobCards({ searchParams }: PageProps<"/erp/job-car
           </tbody>
         </table>
       </div>
+      <Pager page={pg.page} size={pg.size} total={count} params={sp} />
     </div>
   );
 }

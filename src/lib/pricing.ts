@@ -19,7 +19,12 @@ const round = (v: number) => Math.round(v * 100) / 100;
 
 /** Latest metal rate per gram for every metal/purity, keyed "GOLD|22K". */
 export async function currentRates() {
-  const rates = await db.metalRate.findMany({ orderBy: { effectiveFrom: "desc" } });
+  // Latest rate per metal + purity only (the table keeps the full history).
+  const rates = await db.metalRate.findMany({
+    orderBy: [{ metalType: "asc" }, { purity: "asc" }, { effectiveFrom: "desc" }],
+    distinct: ["metalType", "purity"],
+    select: { metalType: true, purity: true, ratePerGram: true },
+  });
   const map = new Map<string, number>();
   for (const r of rates) {
     const k = `${r.metalType}|${r.purity}`;
