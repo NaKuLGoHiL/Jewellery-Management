@@ -207,7 +207,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="divide-y divide-[var(--erp-line)]">
               {approvals.map((a) => (
                 <li key={a.id}>
-                  <Link href="/erp/approvals" className="flex items-start gap-3 py-3 text-[14.5px] text-ink hover:text-[var(--erp-primary)]">
+                  <Link href="/erp/approvals" className="flex items-start gap-3 py-3 text-[14.5px] text-ink hover:text-[var(--erp-primary-strong)]">
                     {a.status === "PENDING" ? (
                       <Square size={18} className="mt-0.5 shrink-0 text-stone-400" aria-hidden />
                     ) : (
@@ -225,7 +225,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               ))}
               {approvals.length === 0 && <li className="py-6 text-center text-[13px] text-muted">Nothing here.</li>}
             </ul>
-            <Link href="/erp/approvals" className="mt-2 inline-block text-[14px] text-stone-500 hover:text-[var(--erp-primary)]">
+            <Link href="/erp/approvals" className="mt-2 inline-block text-[14px] text-stone-500 hover:text-[var(--erp-primary-strong)]">
               + View all approvals
             </Link>
           </Card>
@@ -276,10 +276,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             centerTitle={`${live ? Math.round((count("IN_STOCK") / live) * 100) : 0}%`}
             centerSub="on the shelf"
             segments={[
-              { label: "In stock", value: count("IN_STOCK"), color: "#22c55e" },
-              { label: "Reserved", value: count("RESERVED"), color: "#f5b52e" },
-              { label: "On approval", value: count("ON_APPROVAL"), color: "#8b5cf6" },
-              { label: "In transit", value: count("IN_TRANSIT"), color: "#38bdf8" },
+              { label: "In stock", value: count("IN_STOCK"), color: "#2e7d5b" },
+              { label: "Reserved", value: count("RESERVED"), color: "#a9853f" },
+              { label: "On approval", value: count("ON_APPROVAL"), color: "#35607e" },
+              { label: "In transit", value: count("IN_TRANSIT"), color: "#a99d8b" },
             ]}
           />
         </Card>
@@ -290,9 +290,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             centerSub="receivable"
             callout={customersDue ? `${customersDue} due` : undefined}
             segments={[
-              { label: "Receivable", value: Math.round(receivable), color: "#f5b52e" },
-              { label: "Payable", value: Math.round(payable), color: "#ef4444" },
-              { label: "Cash & bank", value: Math.round(cash), color: "#22c55e" },
+              { label: "Receivable", value: Math.round(receivable), color: "#2e7d5b" },
+              { label: "Payable", value: Math.round(payable), color: "#a8402f" },
+              { label: "Cash & bank", value: Math.round(cash), color: "#a9853f" },
             ]}
           />
         </Card>
@@ -315,10 +315,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <p className="text-[24px] font-bold text-ink tabular-nums">{money(rangeTotal).split(".")[0]}</p>
           <p className="text-[12px] text-muted">store bills + paid online orders</p>
           <div className="mt-4 flex h-32 items-end gap-1" role="img" aria-label={`Daily sales for the last ${days} days`}>
-            {series.map(([d, v]) => (
+            {series.map(([d, v], i) => (
               <div key={d} className="group relative flex h-full flex-1 items-end">
                 <div
-                  className="w-full rounded-t-md bg-[var(--erp-primary)]/85 transition-colors group-hover:bg-[var(--erp-accent)]"
+                  className={`w-full rounded-t-md transition-opacity group-hover:opacity-80 ${i === series.length - 1 ? "bg-[var(--erp-accent)]" : "bg-gradient-to-t from-[var(--erp-primary)] to-[#c9a45c]"}`}
                   style={{ height: `${Math.max(3, (v / peak) * 100)}%` }}
                   title={`${d}: ${money(v)}`}
                 />

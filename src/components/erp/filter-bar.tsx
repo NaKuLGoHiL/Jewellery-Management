@@ -56,8 +56,8 @@ export function FilterBar({
                   aria-current={on ? "page" : undefined}
                   className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
                     on
-                      ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary)]"
-                      : "border border-[var(--erp-line)] bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                      ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary-strong)]"
+                      : "border border-[var(--erp-line)] bg-[var(--erp-surface)] text-stone-600 hover:border-stone-300 hover:text-stone-900"
                   }`}
                 >
                   {o.label}
@@ -92,7 +92,7 @@ export function FilterBar({
       {children}
 
       {active && (
-        <Link href={base} className="btn btn-sm text-stone-500 hover:bg-white hover:text-stone-900">
+        <Link href={base} className="btn btn-sm text-stone-500 hover:bg-[var(--erp-surface)] hover:text-stone-900">
           <X size={14} aria-hidden /> Reset
         </Link>
       )}

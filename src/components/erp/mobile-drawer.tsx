@@ -38,8 +38,8 @@ export function MobileDrawer({ children }: { children: React.ReactNode }) {
       </button>
       {open && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-[#1d1f2c]/40" />
-          <div className="erp-drawer absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col overflow-y-auto bg-white shadow-2xl">
+          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-[rgb(30_26_22/0.45)]" />
+          <div className="erp-drawer absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col overflow-y-auto bg-[var(--erp-surface)] shadow-2xl">
             <button
               type="button"
               onClick={() => setOpen(false)}

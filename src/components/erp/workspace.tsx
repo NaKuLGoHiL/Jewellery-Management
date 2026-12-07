@@ -52,7 +52,7 @@ export function Segmented({
             aria-current={on ? "true" : undefined}
             className={`inline-flex h-8 items-center rounded-xl px-3 text-[13px] font-medium transition-colors ${
               on
-                ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary)]"
+                ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary-strong)]"
                 : "border border-[var(--erp-line)] text-stone-600 hover:border-stone-300 hover:text-ink"
             }`}
           >
@@ -64,7 +64,7 @@ export function Segmented({
   );
 }
 
-/* ─────────── Blue hero card ─────────── */
+/* ─────────── Onyx hero card ─────────── */
 
 export function HeroCard({
   value,
@@ -84,17 +84,17 @@ export function HeroCard({
   const ActionIcon = action?.icon;
   const pct = Math.max(0, Math.min(1, progress ?? 0));
   return (
-    <section className="relative overflow-hidden rounded-[28px] bg-[var(--erp-primary)] p-7 text-white shadow-[0_20px_40px_-18px_rgb(59_110_246/0.6)]">
-      <Icon aria-hidden strokeWidth={1.4} className="pointer-events-none absolute -top-2 right-6 size-40 text-white/15" />
-      <p className="relative text-[40px] leading-none font-bold tabular-nums md:text-[44px]">
+    <section className="relative overflow-hidden rounded-[28px] bg-[image:var(--erp-hero)] p-7 text-white shadow-[0_20px_40px_-18px_rgb(30_26_22/0.45)]">
+      <Icon aria-hidden strokeWidth={1.4} className="pointer-events-none absolute -top-2 right-6 size-40 text-[var(--erp-champagne)]/25" />
+      <p className="erp-display relative text-[46px] leading-none text-[var(--erp-champagne)] tabular-nums md:text-[50px]">
         {value}
-        {valueMuted && <span className="font-semibold text-white/55">{valueMuted}</span>}
+        {valueMuted && <span className="text-[var(--erp-champagne)]/55">{valueMuted}</span>}
       </p>
-      <p className="relative mt-3 text-[15px] text-white/90">{caption}</p>
+      <p className="relative mt-3 text-[15px] text-[#f8f4ec]/90">{caption}</p>
       {action && (
         <Link
           href={action.href}
-          className="relative mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f47b8] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#183a99]"
+          className="relative mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--erp-champagne)]/70 px-4 text-[14px] font-semibold text-[var(--erp-champagne)] transition-colors hover:bg-[var(--erp-champagne)] hover:text-[var(--erp-onyx)]"
         >
           {ActionIcon && <ActionIcon size={17} aria-hidden />}
           {action.label}
@@ -102,13 +102,13 @@ export function HeroCard({
       )}
       {progress !== undefined && (
         <div
-          className="relative mt-7 h-2.5 overflow-hidden rounded-full bg-[#1f47b8]"
+          className="relative mt-7 h-2.5 overflow-hidden rounded-full bg-white/12"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(pct * 100)}
         >
-          <div className="erp-bar h-full rounded-full bg-gradient-to-r from-white to-white/70" style={{ width: `${pct * 100}%` }} />
+          <div className="erp-bar h-full rounded-full bg-gradient-to-r from-[var(--erp-champagne)] to-[#c9a45c]" style={{ width: `${pct * 100}%` }} />
         </div>
       )}
     </section>
@@ -133,11 +133,11 @@ export function QuickTile({
       href={href}
       className={`erp-tile flex aspect-square flex-col items-center justify-center gap-2.5 rounded-[22px] p-3 text-center ${
         featured
-          ? "bg-[var(--erp-accent)] text-white shadow-[0_14px_30px_-14px_rgb(139_92_246/0.7)]"
-          : "border border-[var(--erp-line)] bg-white text-ink"
+          ? "bg-[var(--erp-accent)] text-white shadow-[0_14px_30px_-14px_rgb(31_90_74/0.55)]"
+          : "border border-[var(--erp-line)] bg-[var(--erp-surface)] text-ink hover:border-[var(--erp-primary)]/40"
       }`}
     >
-      <Icon size={26} strokeWidth={1.6} aria-hidden className={featured ? "text-white" : "text-[var(--erp-primary)]"} />
+      <Icon size={26} strokeWidth={1.6} aria-hidden className={featured ? "text-[var(--erp-champagne)]" : "text-[var(--erp-primary)]"} />
       <span className="text-[14px] leading-tight font-semibold">{label}</span>
     </Link>
   );
@@ -167,7 +167,7 @@ export function RingStat({
     <div>
       <div className="relative mx-auto" style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e6e8f0" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--erp-line)" strokeWidth={stroke} />
           {total > 0 &&
             segments.map((s) => {
               const len = (Math.max(0, s.value) / total) * c;
@@ -197,7 +197,7 @@ export function RingStat({
           {centerSub && <p className="mt-0.5 text-[12px] text-muted">{centerSub}</p>}
         </div>
         {callout && (
-          <span className="absolute top-1/2 -left-3 -translate-y-1/2 rounded-full border border-[var(--erp-line)] bg-white px-2 py-0.5 text-[11px] font-semibold text-ink shadow-sm">
+          <span className="absolute top-1/2 -left-3 -translate-y-1/2 rounded-full border border-[var(--erp-line)] bg-[var(--erp-surface)] px-2 py-0.5 text-[11px] font-semibold text-ink shadow-sm">
             {callout}
           </span>
         )}
@@ -269,9 +269,9 @@ export function MiniCalendar({
               <span
                 className={`grid size-8 place-items-center rounded-full tabular-nums ${
                   isToday(d)
-                    ? "bg-[var(--erp-primary)] font-semibold text-white"
+                    ? "bg-[var(--erp-primary)] font-semibold text-[var(--erp-surface)]"
                     : marked.has(d)
-                      ? "font-semibold text-ink ring-1 ring-stone-300"
+                      ? "font-semibold text-[var(--erp-primary-strong)] ring-1 ring-[var(--erp-champagne)]"
                       : i % 7 === 0 || i % 7 === 6
                         ? "text-stone-400"
                         : "text-ink"
@@ -289,7 +289,7 @@ export function MiniCalendar({
             <Link
               href={e.href}
               className={`flex items-center gap-3 rounded-xl px-2 py-2 text-[14px] transition-colors hover:bg-stone-50 ${
-                i === 0 ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary)] hover:bg-[var(--erp-primary-soft)]" : "text-ink"
+                i === 0 ? "bg-[var(--erp-primary-soft)] text-[var(--erp-primary-strong)] hover:bg-[var(--erp-primary-soft)]" : "text-ink"
               }`}
             >
               <span className="grid size-7 shrink-0 place-items-center rounded-full border border-current/30 text-[12px] font-semibold tabular-nums">
@@ -319,7 +319,7 @@ export function FeedList({
   sections: { title: string; tint: keyof typeof FEED_TINT; items: { label: string; href: string; meta?: string }[] }[];
 }) {
   return (
-    <div className="overflow-hidden rounded-3xl border border-[var(--erp-line)] bg-white shadow-[var(--erp-shadow)]">
+    <div className="overflow-hidden rounded-3xl border border-[var(--erp-line)] bg-[var(--erp-surface)] shadow-[var(--erp-shadow)]">
       {sections.map((s, i) => (
         <details key={s.title} open={i === sections.length - 1 || undefined} className="group border-b border-[var(--erp-line)] last:border-0">
           <summary className={`flex cursor-pointer list-none items-center justify-between px-6 py-3.5 text-[13px] font-semibold tracking-[0.06em] uppercase ${FEED_TINT[s.tint]}`}>
@@ -329,7 +329,7 @@ export function FeedList({
           <ul className="divide-y divide-[var(--erp-line)] px-6 py-1">
             {s.items.map((it, j) => (
               <li key={it.href + j}>
-                <Link href={it.href} className="flex items-baseline justify-between gap-3 py-2.5 text-[13.5px] text-stone-600 hover:text-[var(--erp-primary)]">
+                <Link href={it.href} className="flex items-baseline justify-between gap-3 py-2.5 text-[13.5px] text-stone-600 hover:text-[var(--erp-primary-strong)]">
                   <span className="truncate">{it.label}</span>
                   {it.meta && <span className="shrink-0 text-[12px] text-stone-400">{it.meta}</span>}
                 </Link>

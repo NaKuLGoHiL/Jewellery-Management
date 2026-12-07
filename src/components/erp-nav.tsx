@@ -55,7 +55,7 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
         const open = list.some((i) => i.href === active) || g === "Overview";
         return (
           <details key={g} open={open || undefined} className="group/g">
-            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 pt-4 pb-1.5 text-[12px] font-semibold tracking-[0.06em] text-stone-400 uppercase hover:text-ink">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 pt-4 pb-1.5 text-[12px] font-semibold tracking-[0.12em] text-stone-400 uppercase hover:text-ink">
               {g}
               <span aria-hidden className="text-[14px] transition-transform group-open/g:rotate-90">›</span>
             </summary>
@@ -69,13 +69,13 @@ export function ErpNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: (
                       href={i.href}
                       onClick={onNavigate}
                       aria-current={on ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${
+                      className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${
                         on
-                          ? "bg-[var(--erp-primary-soft)] font-semibold text-[var(--erp-primary)]"
+                          ? "bg-[var(--erp-primary-soft)] font-semibold text-[var(--erp-primary-strong)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--erp-champagne)]"
                           : "text-stone-700 hover:bg-stone-50 hover:text-ink"
                       }`}
                     >
-                      <Icon size={19} strokeWidth={1.6} className={on ? "text-[var(--erp-primary)]" : "text-stone-500"} aria-hidden />
+                      <Icon size={19} strokeWidth={1.6} className={on ? "text-[var(--erp-primary-strong)]" : "text-stone-500"} aria-hidden />
                       {i.label}
                     </Link>
                   </li>

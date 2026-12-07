@@ -21,7 +21,7 @@ export function PageHeader({
     <div className="mb-6">
       {back && (
         <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-[13px] text-muted">
-          <Link href={back.href} className="hover:text-[var(--erp-primary)]">
+          <Link href={back.href} className="hover:text-[var(--erp-primary-strong)]">
             {back.label}
           </Link>
           <ChevronRight size={12} aria-hidden />
@@ -30,7 +30,7 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] leading-tight font-bold text-ink md:text-[26px]">{title}</h1>
+          <h1 className="erp-display text-[28px] leading-tight text-ink md:text-[32px]">{title}</h1>
           {subtitle && <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-muted">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -252,7 +252,7 @@ export function Field({
 /** Sticky footer bar for long forms. */
 export function FormActions({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-end gap-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-end gap-2 border-t border-stone-200 bg-[var(--erp-surface)] px-4 py-3 md:-mx-6 md:px-6">
       {children}
     </div>
   );
