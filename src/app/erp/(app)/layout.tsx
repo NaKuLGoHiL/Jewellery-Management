@@ -9,6 +9,8 @@ import { ErpHotkeys } from "@/components/erp/hotkeys";
 import { MobileDrawer } from "@/components/erp/mobile-drawer";
 import type { PermissionKey } from "@/lib/permissions";
 import { ErpNav, type NavItem } from "@/components/erp-nav";
+import { ErpTopNav } from "@/components/erp/top-nav";
+import { UserMenu } from "@/components/erp/user-menu";
 import { staffLogout } from "../auth-actions";
 
 const NAV: (NavItem & { perm: PermissionKey })[] = [
@@ -100,18 +102,18 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
   );
 
   return (
-    <div className="erp flex min-h-screen">
+    <div className="erp flex min-h-screen flex-col">
       <ErpHotkeys canBill={canBill} />
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-[var(--erp-line)] bg-white md:flex">
-        {sidebar}
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[var(--erp-line)] bg-white px-3 md:px-6">
+      <header className="sticky top-0 z-20 bg-white shadow-[0_1px_0_var(--erp-line)]">
+        <div className="flex h-14 items-center gap-2 px-3 md:gap-4 md:px-6">
           <Suspense>
             <MobileDrawer>{sidebar}</MobileDrawer>
           </Suspense>
-          <form action="/erp/search" role="search" className="relative min-w-0 flex-1 md:max-w-md">
+          <Link href="/erp" className="hidden shrink-0 items-center gap-2 text-[16px] font-semibold text-ink md:flex">
+            <span aria-hidden className="grid size-7 place-items-center rounded-md bg-[var(--erp-ink)] text-[13px] font-bold text-[#e9d3a3]">A</span>
+            Aurum <span className="font-normal text-muted">ERP</span>
+          </Link>
+          <form action="/erp/search" role="search" className="relative min-w-0 flex-1 md:mx-auto md:max-w-md">
             <Search size={15} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-stone-400" aria-hidden />
             <input
               name="q"
@@ -121,11 +123,11 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
               className="input w-full pl-8"
             />
           </form>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {gold22 && (
               <Link
                 href="/erp/metal-rates"
-                className="hidden h-9 items-center rounded-md border border-[var(--erp-line)] px-2.5 text-[13px] text-stone-600 hover:text-ink sm:inline-flex"
+                className="hidden h-9 items-center rounded-md border border-[var(--erp-line)] px-2.5 text-[13px] text-stone-600 hover:text-ink lg:inline-flex"
                 title="Today's 22K gold rate"
               >
                 22K <span className="ml-1.5 font-semibold text-ink">{money(gold22)}/g</span>
@@ -150,8 +152,17 @@ export default async function ErpLayout({ children }: LayoutProps<"/erp">) {
                 <Plus size={15} aria-hidden /> New sale <kbd className="ml-1 rounded bg-white/20 px-1 text-[11px] font-medium">F2</kbd>
               </Link>
             )}
+            <span className="hidden md:block">
+              <UserMenu name={user.name} role={user.roleName} logout={staffLogout} />
+            </span>
           </div>
-        </header>
+        </div>
+        <Suspense>
+          <ErpTopNav items={items} />
+        </Suspense>
+      </header>
+
+      <div className="flex min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

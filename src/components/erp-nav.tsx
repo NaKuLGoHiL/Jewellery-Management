@@ -11,7 +11,7 @@ import {
 
 export type NavItem = { href: string; label: string; group: string };
 
-const ICONS: Record<string, LucideIcon> = {
+export const ICONS: Record<string, LucideIcon> = {
   "/erp": LayoutDashboard, "/erp/daily": CalendarCheck, "/erp/approvals": BellRing, "/erp/designs": PenTool,
   "/erp/products": Package, "/erp/metal-rates": TrendingUp, "/erp/vouchers/new?type=SALE": Receipt,
   "/erp/sales-orders": ClipboardList, "/erp/orders": Globe, "/erp/inventory": Store, "/erp/repairs": Wrench,
@@ -25,7 +25,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /** Picks the single best-matching item so /erp/vouchers/new?type=SALE lights "Sale Bill", not "Vouchers". */
-function activeHref(items: NavItem[], path: string, type: string | null) {
+export function activeHref(items: NavItem[], path: string, type: string | null) {
   let best: string | null = null;
   let score = -1;
   for (const i of items) {
